@@ -1,0 +1,19 @@
+# Runs on every push to main and every pull request: the steps in test-steps.yml on macOS. Its own workflow, apart from ci.yml,
+# because GitHub's macOS runners are often short: a job that waits 15 minutes for a Mac is cancelled, and that should not read as
+# a failed test on the README's badge. Run it again from the Actions tab when that happens.
+name: Tests on macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test-steps.yml
+    with:
+      os: '["macos-latest"]'
