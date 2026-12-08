@@ -1,15 +1,38 @@
-# LynxTSR
+<p align="center">
+  <img src="https://raw.githubusercontent.com/torvexlabs/lynxtsr/main/examples/logo.png" width="120" alt="LynxTSR logo">
+</p>
 
-**LynxTSR turns pictures of tables into whole tables: rows, columns, merged cells and the text in every cell, on the computer you
-already have.** Nothing is sent anywhere: it runs on a laptop's CPU or a laptop's GPU, as HTML, Markdown, JSON, CSV or Excel.
+<h1 align="center">LynxTSR</h1>
 
-Clinics, banks, law offices and workshops keep their numbers in tables inside PDFs and scans. Many of those pages cannot leave the
-building, so a cloud AI service is not an option, and large local models are slow. LynxTSR is two small parts that work as one:
+<p align="center">
+  <a href="https://pypi.org/project/lynxtsr/"><img src="https://img.shields.io/pypi/v/lynxtsr.svg" alt="PyPI"></a>
+  <a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python"></a>
+  <a href="https://github.com/torvexlabs/lynxtsr/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"></a>
+  <a href="https://github.com/torvexlabs/lynxtsr/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/torvexlabs/lynxtsr/ci.yml?branch=main&label=tests" alt="Tests"></a>
+  <a href="https://github.com/torvexlabs/lynxtsr/actions/workflows/score-gate.yml"><img src="https://img.shields.io/github/actions/workflow/status/torvexlabs/lynxtsr/score-gate.yml?branch=main&label=TEDS-S%20gate%20%E2%89%A5%2095" alt="TEDS-S gate"></a>
+  <a href="https://github.com/torvexlabs/lynxtsr/actions/workflows/docling.yml"><img src="https://img.shields.io/github/actions/workflow/status/torvexlabs/lynxtsr/docling.yml?branch=main&label=Docling%20plugin" alt="Docling plugin"></a>
+  <a href="https://huggingface.co/Torvexlabs/lynxtsr"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Model-Torvexlabs%2Flynxtsr-yellow.svg" alt="Model"></a>
+  <a href="https://torvexlabs-lynxtsr.static.hf.space/"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Demo-in%20your%20browser-yellow.svg" alt="Demo"></a>
+  <a href="https://colab.research.google.com/github/torvexlabs/lynxtsr/blob/main/reproduce/reproduce.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab"></a>
+</p>
 
-- **LynxTSR**, the structure: an 11.88M-parameter model that reads the rows, columns and merged cells in one pass (the paper's model);
-- **LynxOCR**, the text: PaddlePaddle's PP-OCRv6 text detector and recognisers, run on fixed shapes and guided by LynxTSR's grid.
+**LynxTSR reads the structure of a table from its picture: its rows, its columns and its merged cells, in one pass, with an
+11.88M-parameter model.** With LynxOCR it also reads the text in every cell, so the picture becomes a table in HTML, Markdown,
+JSON, CSV or Excel.
 
-![a table and the structure LynxTSR reads](https://raw.githubusercontent.com/torvexlabs/lynxtsr/main/examples/structure.png)
+![The cells LynxTSR found and the text LynxOCR read, on three tables](https://raw.githubusercontent.com/torvexlabs/lynxtsr/main/examples/parsed.webp)
+
+<sub>What `lynxtsr` read, drawn over a journal table (CC BY), a phone photo and an Urdu page (MUSTARD, MIT):
+[sources](https://github.com/torvexlabs/lynxtsr/blob/main/examples/NOTICE.md).</sub>
+
+- **Holds up across benchmarks.** TEDS-S 94.05 on average over four public benchmarks and 90.39 on its worst; at their worst,
+  the seven other open models we ran score 76.49 to 85.01.
+- **Small and fast.** 11.88M parameters; 21.7 ms per table on a laptop GPU and 111 ms on its CPU, the fastest of the eight models.
+- **Runs on your machine.** No server and nothing uploaded: a laptop's CPU or GPU, or a browser tab.
+- **Trained on one laptop.** About 27 hours on an 8 GB RTX 3070 Ti, then exported and timed on the same machine.
+- **Whole tables with LynxOCR.** 91.71 TEDS and 95.19 TEDS-S on OmniDocBench's 665 tables, 44 ms per table on a laptop GPU.
+- **Works inside Docling.** A plugin puts LynxTSR in Docling's table step: Docling + LynxTSR scores 97.07 TEDS-S on Docling's
+  330 OmniDocBench tables (Docling + TableFormer: 91.68).
 
 ## Install
 
@@ -22,10 +45,10 @@ With `[gpu]`, pip also installs NVIDIA's CUDA and cuDNN libraries for ONNX Runti
 The NVIDIA driver must support the CUDA version of the onnxruntime-gpu that pip picks: CUDA 13 for the newest (Python 3.11 and up),
 CUDA 12 on Python 3.10.
 
-The model files (LynxTSR 48 MB and LynxOCR 36 MB for the FP32 build) come from [Hugging Face](https://huggingface.co/torvexlabs/lynxtsr)
+The model files (LynxTSR 48 MB and LynxOCR 36 MB for the FP32 build) come from [Hugging Face](https://huggingface.co/Torvexlabs/lynxtsr)
 on first use and are checked by SHA-256. To stay offline, put the files in a folder and set `LYNXTSR_WEIGHTS` to it.
 
-## Use
+## Quick start
 
 ```python
 from lynxtsr import WholeTableReader
@@ -66,7 +89,62 @@ words = [("Total", (12, 340, 58, 356)), ("1,204", (310, 340, 352, 356))]
 table.to_html(table.assign(words))
 ```
 
-### In Docling
+## The structure
+
+TEDS-S (structure only, merged cells counted) of eight open models on four public benchmarks, one scorer for all:
+
+| model | params | FinTabNet.c | OmniDocBench | PubTabNet val | MUSTARD | mean | worst |
+|---|---|---|---|---|---|---|---|
+| TATR v1.1-Fin | 28.8M | **98.37** | 79.20 | 88.76 | 76.49 | 85.71 | 76.49 |
+| TATR v1.1-All | 28.8M | 98.31 | 86.03 | 93.30 | 85.01 | 90.66 | 85.01 |
+| SLANet+ | 1.9M | 88.38 | 88.57 | 96.65 | 83.52 | 89.28 | 83.52 |
+| SLANeXt | 91.2M | 86.39 | 88.17 | 96.78 | 84.90 | 89.06 | 84.90 |
+| TableFormer | 52.6M | 97.97 | 88.96 | 92.87 | 83.23 | 90.76 | 83.23 |
+| UniTable | 124.1M | 82.95 | 89.65 | **97.43** | 89.43 | 89.86 | 82.95 |
+| SPRINT | 100.1M | 97.33 | 83.64 | 94.55 | 81.43 | 89.24 | 81.43 |
+| **LynxTSR** | **11.88M** | 97.42 | **95.15** | 93.21 | **90.39** | **94.05** | **90.39** |
+
+Each model runs from its official weights with its own published preprocessing. LynxTSR's row is the paper's; the released files
+score within 0.1 of it on every benchmark. MUSTARD holds eleven Indian languages whose scripts LynxTSR never saw.
+
+Speed on one laptop (RTX 3070 Ti Laptop, 8 GB; Ryzen 9 6900HS), median time per table over the 665 OmniDocBench tables:
+
+| model | params | GPU, ms (batch 1) | GPU, tables/s (batch 32) | CPU, ms (batch 1) |
+|---|---|---|---|---|
+| TATR v1.1-Fin | 28.8M | 28.8 | 36.2† | 192.7 |
+| TATR v1.1-All | 28.8M | 28.1 | 36.2† | 197.7 |
+| SLANet+ | 1.9M | 79.3 | 50.4 | 257.6 |
+| SLANeXt | 91.2M | 109.8 | 13.4 | 3,496.6† |
+| TableFormer | 52.6M | 298.2 | – | 1,192.5† |
+| UniTable | 124.1M | 334.1 | 1.5† | 2,508.0† |
+| SPRINT (as published)† | 100.1M | 1,635.5 | 1.4 | 15,657.2 |
+| **LynxTSR** | **11.88M** | **21.7** | **67.5** | **111.0** |
+
+† Measured on fewer tables or at a smaller batch, as the paper's protocol sets out. On a Xiaomi Redmi 13C 5G, a budget phone,
+LynxTSR reads a table in 1.1 s.
+
+LynxTSR reads a table in one pass: a splitter predicts every row and column line at once, and a merger joins the cells that span.
+Nothing is generated token by token, so its time grows little with the size of the table.
+
+## Whole tables: LynxTSR + LynxOCR
+
+TEDS (structure and text) and TEDS-S (structure only) on OmniDocBench's 665 table pictures, from the picture file to the table,
+OmniDocBench's own normalising, one scorer for all:
+
+| | TEDS | TEDS-S | time per table, laptop GPU |
+|---|---|---|---|
+| **LynxTSR + LynxOCR** | **91.71** | **95.19** | **44 ms (median)** |
+| Granite Docling V2 500M, table prompt | 86.04 | 89.46 | 7.6 s (median) |
+| Docling + TableFormer V1 + RapidOCR | 81.02 | 86.53 | 949 ms (median) |
+| Docling + TableFormer V2 (preview) + RapidOCR | 69.91 | 79.56 | 844 ms (median) |
+
+Docling ran unedited in its table-only mode, with `TableCropsLayoutModel.requires_layout_postprocessing = True` so each table
+keeps its text. Granite read the crops with its table prompt; 7 pictures did not fit the 8 GB card and count as empty.
+
+Times run from the picture file to the finished table, one picture at a time. On the laptop's CPU (FP32) the whole read takes
+570 ms per table (median, from the decoded picture) and scores 91.65 TEDS and 95.17 TEDS-S.
+
+## In Docling
 
 ```
 pip install "docling-lynxtsr[cpu]"
@@ -84,82 +162,28 @@ converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(p
 converter.convert("report.pdf").document.export_to_markdown()
 ```
 
-Docling's layout model, OCR and words stay; only the table model changes. Against TableFormer, the table model Docling ships:
+[Docling](https://github.com/docling-project/docling) does the work around the table: it finds the tables on the page, reads the
+page in order and runs the OCR. The plugin changes one part, the model that reads each table's grid; everything else in Docling
+stays the same. Docling with its own table model, TableFormer, and with LynxTSR:
 
-| | TableFormer | LynxTSR |
+| Measurement | Docling + TableFormer | Docling + LynxTSR |
 |---|---|---|
-| Docling's own 330 OmniDocBench tables, TEDS-S | 91.68 | **97.07** |
-| DP-Bench, 200 whole PDFs through Docling, TEDS-S / TEDS | 93.88 / 92.48 | **94.46 / 93.71** |
-| DP-Bench, table F1 | **0.92** | 0.90 |
-| Docling's table step, laptop GPU / CPU, ms per table | 387 / 1,630 | **67 / 174** |
+| Docling's 330 OmniDocBench tables, grid right (TEDS-S) | 91.68 | **97.07** |
+| DP-Bench, 200 PDF pages, grid right (TEDS-S) | 93.88 | **94.46** |
+| DP-Bench, grid and text right (TEDS) | 92.48 | **93.71** |
+| DP-Bench, tables found (F1) | **0.98** | 0.96 |
+| DP-Bench, the page's text outside the tables (NID) | 92.99 | 92.99 |
+| Table step, laptop GPU | 0.39 s | **0.07 s** |
+| Table step, laptop CPU | 1.63 s | **0.17 s** |
 
-The 330 are the tables Docling's own evaluation tool reports on, read as cut-out pictures by both models. DP-Bench is scored by its
-own evaluation script, with Docling 2.150 as shipped against the same with the plugin.
-
-## How well it reads whole tables
-
-TEDS (structure and text) and TEDS-S (structure only) on OmniDocBench's 665 table pictures, from the picture file to the table,
-OmniDocBench's own normalising, one scorer for all:
-
-| | TEDS | TEDS-S | time per table, laptop GPU |
-|---|---|---|---|
-| **LynxTSR + LynxOCR** | **91.71** | **95.19** | **44 ms (median)** |
-| Granite Docling V2 500M, table prompt | 86.04 | 89.46 | 7.6 s (median) |
-| Docling + TableFormer V1 + RapidOCR | 81.02 | 86.53 | 949 ms (median) |
-| Docling + TableFormer V2 (preview) + RapidOCR | 69.91 | 79.56 | 844 ms (median) |
-
-Docling ran from a clean copy in its own table-only mode, with one flag set at run time
-(`TableCropsLayoutModel.requires_layout_postprocessing = True`), without which that mode returns no table or no text. Granite read
-the crops with its table prompt (`<doclang> [<table>]`); 7 of the pictures did not fit the 8 GB card and count as empty.
-
-Times run from the picture file to the finished table, one picture at a time. On a laptop CPU (FP32) the whole read takes 570 ms
-per table (median, from the decoded picture) and scores 91.65 TEDS and 95.17 TEDS-S.
-
-## How well it reads the structure
-
-TEDS-S (structure only, merged cells counted) of eight open models on four public benchmarks, one scorer for all:
-
-| model | params | FinTabNet.c | OmniDocBench | PubTabNet val | MUSTARD | mean | worst |
-|---|---|---|---|---|---|---|---|
-| TATR v1.1-Fin | 28.8M | **98.37** | 79.20 | 88.76 | 76.49 | 85.71 | 76.49 |
-| TATR v1.1-All | 28.8M | 98.31 | 86.03 | 93.30 | 85.01 | 90.66 | 85.01 |
-| SLANet+ | 1.9M | 88.38 | 88.57 | 96.65 | 83.52 | 89.28 | 83.52 |
-| SLANeXt | 91.2M | 86.39 | 88.17 | 96.78 | 84.90 | 89.06 | 84.90 |
-| TableFormer | 52.6M | 97.97 | 88.96 | 92.87 | 83.23 | 90.76 | 83.23 |
-| UniTable | 124.1M | 82.95 | 89.65 | **97.43** | 89.43 | 89.86 | 82.95 |
-| SPRINT | 100.1M | 97.33 | 83.64 | 94.55 | 81.43 | 89.24 | 81.43 |
-| **LynxTSR** | **11.88M** | 97.42 | **95.15** | 93.21 | **90.39** | **94.05** | **90.39** |
-
-LynxTSR's row is the paper's. The released reader has one column rule more than the paper's and scores 97.52 / 95.15 / 93.29 / 90.46
-(FP16) and 97.51 / 95.13 / 93.28 / 90.46 (FP32).
-
-Other models lead on the benchmark they were trained for, by 0.5 to 4.2 points. Across the four, each of the other seven loses 12 to
-22 points from its best to its worst benchmark, and LynxTSR loses 7. PubTabNet val and MUSTARD were not used in training: MUSTARD
-holds eleven Indian languages whose scripts LynxTSR never saw.
-
-## How fast it is
-
-Measured on one laptop (RTX 3070 Ti Laptop, Ryzen 9 6900HS) and one phone, the time per table:
-
-| | time |
-|---|---|
-| whole table (structure + text), laptop GPU | 44 ms |
-| whole table (structure + text), laptop CPU | 570 ms |
-| structure alone, laptop GPU, one table at a time | 21.7 ms |
-| structure alone, laptop GPU, batches of 8, the optimised build | 82 tables per second |
-| structure alone, laptop CPU | 111 ms |
-| structure alone, Xiaomi Redmi 13C 5G, a phone that launched at about 150 US dollars | 1.1 s |
-
-The structure alone is the fastest of the eight models above on both the GPU and the CPU. Through Docling on a laptop CPU, the whole
-table step, with the PDF's words placed, takes 174 ms per table against 1,630 ms with Docling's own table model (DP-Bench: TEDS 93.71
-against 92.48, table F1 0.90 against 0.92).
+The 330 are the tables Docling's own evaluation tool reports on; DP-Bench is scored by its own evaluation script. Thanks to the
+Docling team for the plugin system that makes the swap one line. More in
+[the plugin's README](https://github.com/torvexlabs/lynxtsr/tree/main/plugins/docling-lynxtsr).
 
 ## Limits
 
-- **A column line can be misplaced while the number of columns is right**; the words then land in the neighbouring cell. With the
-  datasets' own words, it happens on 1.0% of PubTabNet tables (69 of 6,750) and 0.6% of FinTabNet.c tables (57 of 8,980) with the
-  right column count. TEDS-S does not see this; TEDS, which also compares the text, does (94.46 against 93.71 on DP-Bench through
-  Docling).
+- **A column line can be misplaced while the column count is right**, putting words in the neighbouring cell: 1.0% of PubTabNet
+  and 0.6% of FinTabNet.c tables. TEDS-S does not see this; TEDS does.
 - **One upright table per picture.** Turn a sideways table first.
 - **The text** is read by PP-OCRv6's recognisers and has their reach: scripts they were not trained on are not read.
 - **Photographs** are harder: on MUSTARD's 214 photographed tables the structure scores 93.00, where a vision-language model 80
@@ -168,17 +192,42 @@ against 92.48, table F1 0.90 against 0.92).
   (`table.merged` is False).
 - **Urdu** is the weakest of the languages tested for the structure (74.36).
 
-## LynxTEDS
-
-[LynxTEDS](https://github.com/torvexlabs/lynxteds) is TEDS and TEDS-S for anyone who scores table recognition: the same scores as
-IBM's official code, to the last bit, 78 to 724 times faster. It installs on its own (`pip install lynxteds`); LynxTSR does not need it.
-
 ## Reproduce the scores
 
-[`reproduce/`](reproduce) downloads the four benchmarks from their public homes, checks every picture by SHA-256, runs the released
-files on a GPU, scores them, and shows one table beside the paper's numbers. About 40 minutes on a Colab T4.
+[`reproduce/`](https://github.com/torvexlabs/lynxtsr/tree/main/reproduce) downloads the four benchmarks from their public homes,
+checks every picture by SHA-256, runs the released files on a GPU, scores them, and shows one table beside the paper's numbers.
+About 40 minutes on a Colab T4:
+[open it in Colab](https://colab.research.google.com/github/torvexlabs/lynxtsr/blob/main/reproduce/reproduce.ipynb).
+[`dpbench.py`](https://github.com/torvexlabs/lynxtsr/blob/main/plugins/docling-lynxtsr/benchmark/dpbench.py) runs DP-Bench through
+Docling, with and without the plugin, and scores both with DP-Bench's own evaluation script.
 
-## The paper
+## LynxTEDS
+
+We built [LynxTEDS](https://github.com/torvexlabs/lynxteds) while trying GRPO on LynxTSR's splitter: its reward scores 16 tries of
+every table with TEDS-S, and with IBM's code that scoring was the slow part. LynxTEDS gives IBM's scores exactly, 78x faster
+for TEDS-S and 724x faster for TEDS (`pip install lynxteds`). `reproduce/` scores with it.
+
+## Acknowledgements
+
+LynxTSR is built and measured with open work from others:
+
+- **Benchmarks:** [FinTabNet.c](https://huggingface.co/datasets/bsmock/FinTabNet.c) (Microsoft, from IBM's FinTabNet),
+  [OmniDocBench](https://github.com/opendatalab/OmniDocBench) (OpenDataLab), [PubTabNet](https://github.com/ibm-aur-nlp/PubTabNet)
+  (IBM), [MUSTARD](https://huggingface.co/datasets/badrivishalk/MUSTARD) (IIT Bombay) and
+  [DP-Bench](https://huggingface.co/datasets/upstage/dp-bench) (Upstage).
+- **[Docling](https://github.com/docling-project/docling):** its plugin system, and
+  [docling-eval](https://github.com/docling-project/docling-eval), the evaluation tool behind the 330 tables.
+- **[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR):** SLANet+, the start of LynxTSR's backbone and neck, and the PP-OCRv6
+  recognisers in LynxOCR.
+- **Scoring:** IBM's TEDS code from PubTabNet, and OmniDocBench's normalising.
+- **Running it:** [ONNX Runtime](https://github.com/microsoft/onnxruntime), and [Pyodide](https://github.com/pyodide/pyodide) for
+  the browser demo.
+- **The compared models:** thanks to the authors of [TATR](https://github.com/microsoft/table-transformer), SLANet+ and SLANeXt
+  (PaddleOCR), [TableFormer](https://github.com/docling-project/docling-ibm-models), [UniTable](https://github.com/poloclub/unitable),
+  [SPRINT](https://github.com/IITB-LEAP-OCR/SPRINT) and [Granite Docling](https://huggingface.co/ibm-granite) for releasing their
+  weights.
+
+## Citation
 
 *LynxTSR: An 11.9M-Parameter Split-and-Merge Table Structure Recognizer That Holds Up Away From Its Training Data*, B. Sibisrinivas,
 2026.
@@ -193,6 +242,8 @@ files on a GPU, scores them, and shows one table beside the paper's numbers. Abo
 
 ## Licence and credits
 
-The code and the weights are released under the [Apache License 2.0](LICENSE). LynxTSR's backbone and neck are derived from SLANet+
-(PaddleOCR, Baidu, Apache License 2.0). LynxOCR's networks are PaddlePaddle's PP-OCRv6 (Apache License 2.0), unchanged weights in
-rebuilt graphs; see [NOTICE](NOTICE).
+The code and the weights are released under the [Apache License 2.0](https://github.com/torvexlabs/lynxtsr/blob/main/LICENSE).
+LynxTSR's backbone and neck are derived from SLANet+ (PaddleOCR, Baidu, Apache License 2.0). LynxOCR's networks are PaddlePaddle's
+PP-OCRv6 (Apache License 2.0), unchanged weights in rebuilt graphs; see [NOTICE](https://github.com/torvexlabs/lynxtsr/blob/main/NOTICE).
+The pictures in `examples/` carry their own licences:
+[examples/NOTICE.md](https://github.com/torvexlabs/lynxtsr/blob/main/examples/NOTICE.md).
