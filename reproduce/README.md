@@ -14,7 +14,7 @@ released files, scores them and shows TEDS-S beside the authors' own run of the 
 Without the notebook, from this folder:
 
 ```
-pip install "..[gpu]" pyarrow lxml lynxteds apted distance beautifulsoup4 pylatexenc psutil matplotlib paddlex==3.7.2
+pip install "..[gpu]" -r requirements.txt
 git clone https://github.com/opendatalab/OmniDocBench.git && git -C OmniDocBench checkout f133a71e9e91c3621c7ce8994200a7b394a06eb3
 python -c "from lynxtsr_repro.run_all import run; run(build='fp16')"
 ```

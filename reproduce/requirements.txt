@@ -1,0 +1,11 @@
+# The reproduce kit's own packages, besides LynxTSR itself (pip install "..[gpu]" or "..[cpu]" from this folder).
+pyarrow               # PubTabNet's parquet
+lxml
+lynxteds              # TEDS, the scorer's last step (scorer="lynxteds", the default)
+apted                 # IBM's TEDS, for scorer="ibm"
+distance              # IBM's TEDS, for scorer="ibm"
+beautifulsoup4        # OmniDocBench's table normalisation
+pylatexenc            # OmniDocBench's table normalisation
+psutil
+matplotlib
+paddlex==3.7.2        # PaddleX's OTSL-to-HTML converter, the scorer's first step
