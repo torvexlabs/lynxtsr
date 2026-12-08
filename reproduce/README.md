@@ -14,7 +14,7 @@ released files, scores them and shows TEDS-S beside the authors' own run of the 
 Without the notebook, from this folder:
 
 ```
-pip install "..[gpu]" pyarrow lxml apted distance beautifulsoup4 pylatexenc psutil matplotlib paddlex==3.7.2
+pip install "..[gpu]" pyarrow lxml lynxteds apted distance beautifulsoup4 pylatexenc psutil matplotlib paddlex==3.7.2
 git clone https://github.com/opendatalab/OmniDocBench.git && git -C OmniDocBench checkout f133a71e9e91c3621c7ce8994200a7b394a06eb3
 python -c "from lynxtsr_repro.run_all import run; run(build='fp16')"
 ```
@@ -23,5 +23,6 @@ Every score should agree with the authors' run of these files to within 0.05 poi
 one column rule more than the paper's, so the paper's numbers differ a little: 97.42 / 95.15 / 93.21 / 90.39 in the paper, 97.52 / 95.15 /
 93.29 / 90.46 for the FP16 build. Speed and memory are your machine's.
 
-The scorer has three steps, none of them ours: PaddleX's OTSL-to-HTML converter, OmniDocBench's table normalisation, and PubTabNet's
-TEDS with the structure only.
+The scorer has three steps: PaddleX's OTSL-to-HTML converter, OmniDocBench's table normalisation, and TEDS with the structure only.
+The last step runs [LynxTEDS](https://github.com/torvexlabs/lynxteds), our compiled TEDS: the same scores as PubTabNet's reference
+implementation, IBM's code, to the last bit. `run(..., scorer="ibm")` runs IBM's code itself, the scorer of the paper's own runs.

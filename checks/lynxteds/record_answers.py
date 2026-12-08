@@ -3,7 +3,8 @@
     python checks/lynxteds/record_answers.py            (needs apted, distance and lxml)
 
 The pairs come from a fixed seed: small tables, larger tables, and a few cases written by hand. Each pair carries IBM's TEDS-S
-(structure only) and TEDS (structure and text). test_lynxteds_answers.py holds LynxTEDS to these scores.
+(structure only) and TEDS (structure and text). test_lynxteds_answers.py holds the reproduce scorer's TEDS-S step, on LynxTEDS and
+on IBM's code, to the TEDS-S scores.
 """
 from __future__ import annotations
 

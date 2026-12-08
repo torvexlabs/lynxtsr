@@ -6,6 +6,7 @@
 build   "fp16" = the optimised build, the one the paper recommends on a GPU (Appendix C) | "fp32" = the FP32 files the main text times
 batch   set by the build: 8 for the optimised build (the batch size the paper reports it at), 16 for the FP32 files
 limit   0 = every table; N = the first N tables of each benchmark (a quick try)
+scorer  "lynxteds" = LynxTEDS, the default | "ibm" = IBM's TEDS code, the scorer of the paper's own runs; the same scores
 """
 import functools
 import gzip
@@ -45,10 +46,13 @@ def _model(python, args, cwd, on_progress):
 
 
 def run(build="fp16", batch=None, benchmarks=KEYS, limit=0, weights=None, data="data", protocol="protocol", odb_repo="OmniDocBench", out="out",
-        python=sys.executable, local=None, workers=0, dashboard=None, snapshot=None, record=None, sound=True, look="flat"):
+        python=sys.executable, local=None, workers=0, dashboard=None, snapshot=None, record=None, sound=True, look="flat", scorer="lynxteds"):
     """dashboard: "live" (an app in the notebook cell), "simple" (a picture redrawn in place, no script), "text" (printed lines);
     None = live inside a notebook, text elsewhere."""
+    from .score import SCORERS, scorer_name
     assert build in FILES, "build is 'fp16' or 'fp32'"
+    assert scorer in SCORERS, "scorer is 'lynxteds' or 'ibm'"
+    scored_by = scorer_name(scorer)                 # before the long steps: a missing scorer stops the run here
     batch = batch or BATCH[build]
     weights = os.path.dirname(os.fspath(get_weights(build, weights)[0]))        # both files of a build, their SHA-256 checked
     os.makedirs(out, exist_ok=True); t_start = time.time(); steps = {}
@@ -88,7 +92,7 @@ def run(build="fp16", batch=None, benchmarks=KEYS, limit=0, weights=None, data="
             key = "score_" + k; dash.start(key, "converting")
             base = os.path.join(out, "%s_%s" % (k, build))
             mean, n, per = score(base + ".json", sets[k]["gt"], odb_repo, base + "_scores.json", workers, log=None,
-                                 progress=lambda d, note, key=key: dash.tick(key, d // 2, note))      # the scorer counts two passes per table
+                                 progress=lambda d, note, key=key: dash.tick(key, d // 2, note), scorer=scorer)  # two passes per table
             ans = json.load(open(base + ".json")); st = json.load(open(base + "_run.json")); r = ref[k]["tables"]
             same = sum(1 for i, s in ans.items() if hashlib.sha1(s.encode("utf-8")).hexdigest()[:12] == r[i][0])
             theirs = [r[i][1] for i in per if r[i][1] is not None]; theirs = sum(theirs) / len(theirs)
@@ -102,7 +106,7 @@ def run(build="fp16", batch=None, benchmarks=KEYS, limit=0, weights=None, data="
             dash.fail(key, "%s: %s" % (type(e).__name__, str(e).splitlines()[0][:160] if str(e) else ""))
         dash.finish("The run stopped at a step that failed. The error is printed below.", ok=False)
         raise
-    rep = {"build": build, "build_name": BUILD_NAME[build], "batch": batch, "limit": limit, "rows": rows, "env": env,
+    rep = {"build": build, "build_name": BUILD_NAME[build], "batch": batch, "limit": limit, "scorer": scored_by, "rows": rows, "env": env,
            "reference_name": "the authors' run, same tables" if limit else "the authors' run of these files", "peak_gpu_memory_seen_mb": dash.machine.peak_gpu_mb,
            "time": {"total": clock(time.time() - t_start), "steps": steps}}
     rep["match"] = R.verdict(rep); paths = R.write(rep, out); rep["files"] = paths; rep["port"] = dash.port

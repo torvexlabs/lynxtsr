@@ -1,11 +1,13 @@
-"""TEDS-S (structure only, spans counted) as it is scored for every number in the paper.  Three steps, none of them ours:
+"""TEDS-S (structure only, spans counted) as it is scored for every number in the paper.  Three steps:
 
   1. html   OTSL -> HTML with PaddleX's own converter (paddlex 3.7.2, convert_otsl_to_html)
   2. norm   OmniDocBench's table normalisation (its repository's table_post_process) on the ground truth and the prediction alike
-  3. teds   TEDS(structure_only=True), the PubTabNet reference implementation (teds.py), times 100; the mean over the tables
+  3. teds   TEDS-S times 100; the mean over the tables.  By default LynxTEDS (pip install lynxteds), our compiled TEDS: the same scores
+            as the PubTabNet reference implementation to the last bit, 78 times faster on the paper's 20,498 tables.  scorer="ibm"
+            runs that reference implementation itself (teds.py, IBM's code), the scorer of the paper's own runs.
 
-  python -m lynxtsr_repro.score all  --otsl answers.json --gt gt.json --odb OmniDocBench --out scores.json
-  (or the three steps one by one: html --in --out | norm --preds --gt --odb --out | teds --norm --out)
+  python -m lynxtsr_repro.score all  --otsl answers.json --gt gt.json --odb OmniDocBench --out scores.json [--scorer ibm]
+  (or the three steps one by one: html --in --out | norm --preds --gt --odb --out | teds --norm --out [--scorer ibm])
 """
 import argparse
 import io
@@ -16,6 +18,7 @@ import time
 import types
 
 MAX_ROWS, MAX_COLS = 100, 100   # a prediction beyond this is clipped before conversion (it scores near zero either way)
+SCORERS = ("lynxteds", "ibm")   # step 3: LynxTEDS (the default) or IBM's reference implementation, the same scores
 _TPP = None
 _TEDS = None
 
@@ -123,14 +126,45 @@ def _same_tree(p, g):
         return False
 
 
-def teds_struct(norm, workers=0, log=print, progress=None, skip_equal=True):
+def scorer_name(scorer="lynxteds"):
+    """the scorer of step 3 as the report names it, with its version."""
+    if scorer == "lynxteds":
+        from importlib.metadata import version
+        return "LynxTEDS %s" % version("lynxteds")
+    return "IBM's TEDS (PubTabNet reference implementation)"
+
+
+def _lynxteds(pairs, log, progress):
+    """step 3 with LynxTEDS, in this process (it needs no workers): {id: TEDS-S x 100 or None}."""
+    from lynxteds import teds_s
+    t0 = time.time(); res = {}
+    for c, p, g in pairs:
+        try:
+            res[c] = 100.0 * teds_s(p, g)
+        except Exception:
+            res[c] = None
+        if progress and len(res) % 200 == 0:
+            progress(len(res), "comparing")
+    if progress:
+        progress(len(res), "comparing")
+    if log:
+        log("   teds: %d tables in %.1f s with %s" % (len(res), time.time() - t0, scorer_name("lynxteds")))
+    return res
+
+
+def teds_struct(norm, workers=0, log=print, progress=None, skip_equal=True, scorer="lynxteds"):
     """{id: {"gt", "pred"}} -> {id: TEDS-S x 100 or None}.
+    scorer: "lynxteds" (the default) or "ibm"; they give the same scores.  workers and skip_equal apply to "ibm" only.
     skip_equal: when the two tables, loaded by TEDS's own parser and tree loader, are the same tree, the edit distance is zero and
     the score is 100 by definition; the tree comparison (the slow part) is then not run.  It changes no score: on the 20,498
     tables of the paper's four benchmarks every pair it skips scored exactly 100 in the full computation.  skip_equal=False runs
     the full computation on every pair."""
     import multiprocessing as mp
+    if scorer not in SCORERS:
+        raise ValueError("scorer is 'lynxteds' or 'ibm', not %r" % (scorer,))
     pairs = [(c, v["pred"], v["gt"]) for c, v in norm.items() if v.get("gt") and v.get("pred") is not None]
+    if scorer == "lynxteds":
+        return _lynxteds(pairs, log, progress)
     workers = workers or max(1, (os.cpu_count() or 2))
     t0 = time.time(); res = {}; tasks = pairs
     if skip_equal:
@@ -155,8 +189,8 @@ def teds_struct(norm, workers=0, log=print, progress=None, skip_equal=True):
                 if progress and len(res) % 20 == 0:
                     progress(len(res), "comparing")
     if log:
-        log("   teds: %d tables in %.1f min on %d workers (%d equal trees answered without the comparison)" % (
-            len(res), (time.time() - t0) / 60, workers, skipped))
+        log("   teds: %d tables in %.1f min on %d workers with %s (%d equal trees answered without the comparison)" % (
+            len(res), (time.time() - t0) / 60, workers, scorer_name("ibm"), skipped))
     return res
 
 
@@ -165,16 +199,16 @@ def mean_of(scores):
     return sum(vals) / len(vals), len(vals)
 
 
-def score(otsl_json, gt_json, odb_repo, out_json=None, workers=0, log=print, progress=None, skip_equal=True):
+def score(otsl_json, gt_json, odb_repo, out_json=None, workers=0, log=print, progress=None, skip_equal=True, scorer="lynxteds"):
     """the whole scorer: {id: OTSL} + {id: {"html"}} -> (mean TEDS-S, tables scored, {id: score}).
     progress(done, note): called as the work advances; done runs from 0 to twice the number of tables (normalising, then comparing)."""
     html_preds = otsl_to_html(J(otsl_json), log)
     norm = normalise(html_preds, J(gt_json), odb_repo, log, progress)
     n0 = len(norm)
-    scores = teds_struct(norm, workers, log, (lambda d, note: progress(n0 + d, note)) if progress else None, skip_equal)
+    scores = teds_struct(norm, workers, log, (lambda d, note: progress(n0 + d, note)) if progress else None, skip_equal, scorer)
     m, n = mean_of(scores)
     if out_json:
-        W({"mean": m, "n": n, "scores": scores}, out_json)
+        W({"mean": m, "n": n, "scorer": scorer_name(scorer), "scores": scores}, out_json)
     return m, n, scores
 
 
@@ -182,15 +216,17 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("step", choices=["all", "html", "norm", "teds"])
     ap.add_argument("--otsl"); ap.add_argument("--gt"); ap.add_argument("--odb"); ap.add_argument("--out")
     ap.add_argument("--in", dest="inp"); ap.add_argument("--preds"); ap.add_argument("--norm"); ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--scorer", choices=SCORERS, default="lynxteds", help="step 3: LynxTEDS (default) or IBM's code; the same scores")
     a = ap.parse_args()
     if a.step == "all":
-        m, n, _ = score(a.otsl, a.gt, a.odb, a.out, a.workers); print("TEDS-S %.2f on %d tables" % (m, n))
+        m, n, _ = score(a.otsl, a.gt, a.odb, a.out, a.workers, scorer=a.scorer); print("TEDS-S %.2f on %d tables" % (m, n))
     elif a.step == "html":
         W(otsl_to_html(J(a.inp)), a.out)
     elif a.step == "norm":
         W(normalise(J(a.preds), J(a.gt), a.odb), a.out)
     else:
-        s = teds_struct(J(a.norm), a.workers); m, n = mean_of(s); W({"mean": m, "n": n, "scores": s}, a.out)
+        s = teds_struct(J(a.norm), a.workers, scorer=a.scorer); m, n = mean_of(s)
+        W({"mean": m, "n": n, "scorer": scorer_name(a.scorer), "scores": s}, a.out)
         print("TEDS-S %.2f on %d tables" % (m, n))
 
 

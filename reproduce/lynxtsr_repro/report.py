@@ -61,7 +61,7 @@ def environment(weights="weights", odb_repo="OmniDocBench", files=()):
     env = {"date_utc": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "system": "%s %s" % (platform.system(), platform.release()),
            "python": sys.version.split()[0], "cpu": cpu, "cpu_threads": os.cpu_count(), "ram_gb": ram, "gpu": gpu[0] if gpu else None,
            "packages": {n: _version(n) for n in ("onnxruntime-gpu", "onnxruntime", "numpy", "opencv-python", "opencv-python-headless", "paddlex", "lxml",
-                                                  "apted", "Distance", "beautifulsoup4", "huggingface_hub") if _version(n)},
+                                                  "lynxteds", "apted", "Distance", "beautifulsoup4", "huggingface_hub") if _version(n)},
            "omnidocbench_commit": _cmd(["git", "-C", odb_repo, "rev-parse", "HEAD"])[:12] or None,
            "weights_sha256": {f: _sha(os.path.join(weights, f))[:16] for f in files if os.path.exists(os.path.join(weights, f))}}
     return env
@@ -128,7 +128,8 @@ def _meta_lines(report):
     e = report["env"]; pk = e.get("packages", {})
     lines = [("date", e["date_utc"]), ("GPU", e.get("gpu") or "none"), ("CPU", "%s, %s threads" % (e.get("cpu") or "?", e.get("cpu_threads"))),
              ("RAM", "%s GB" % e["ram_gb"] if e.get("ram_gb") else "?"), ("system", "%s, Python %s" % (e["system"], e["python"])),
-             ("packages", ", ".join("%s %s" % kv for kv in pk.items())), ("scorer", "PaddleX converter, OmniDocBench %s, TEDS structure-only" % (e.get("omnidocbench_commit") or "?")),
+             ("packages", ", ".join("%s %s" % kv for kv in pk.items())), ("scorer", "PaddleX converter, OmniDocBench %s, TEDS structure-only by %s" % (e.get("omnidocbench_commit") or "?",
+                                                                                                     report.get("scorer") or "IBM's TEDS")),
              ("build", "%s, batches of %d%s" % (report["build_name"], report["batch"], ", LIMIT %d" % report["limit"] if report.get("limit") else "")),
              ("weights", ", ".join("%s sha256 %s" % kv for kv in e.get("weights_sha256", {}).items())),
              ("time", "whole run %s; %s" % (report["time"]["total"], ", ".join("%s %s" % kv for kv in report["time"]["steps"].items())))]

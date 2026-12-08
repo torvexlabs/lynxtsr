@@ -1,7 +1,7 @@
 # Runs on every push to main and every pull request, on Linux, Windows and macOS with the oldest and the newest Python supported:
 # 1. LynxTSR built and installed from this source, and its tests;
-# 2. LynxTEDS installed fresh from PyPI (its released wheel, as `pip install lynxteds` gives it) and checked against IBM's scores
-#    recorded in checks/lynxteds/: TEDS-S to the last bit, TEDS within floating point rounding.
+# 2. the reproduce scorer's TEDS-S step, on LynxTEDS installed fresh from PyPI (its released wheel, as `pip install lynxteds` gives
+#    it) and on IBM's code, checked against IBM's scores recorded in checks/lynxteds/, to the last bit.
 # Nothing is downloaded but packages, nothing is uploaded.
 name: Tests
 
@@ -48,5 +48,5 @@ jobs:
           python -c "import lynxteds; print('lynxteds', lynxteds.__version__, lynxteds.__file__)"
           echo "LynxTEDS $(python -c 'import lynxteds; print(lynxteds.__version__)') from PyPI, ${{ matrix.os }}, Python ${{ matrix.python }}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: LynxTEDS against IBM's recorded scores
+      - name: The reproduce scorer, on LynxTEDS and on IBM's code, against IBM's recorded scores
         run: python -m pytest checks/lynxteds -q -rs
