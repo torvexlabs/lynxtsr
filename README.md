@@ -1,7 +1,7 @@
 # LynxTSR
 
 **LynxTSR turns pictures of tables into whole tables: rows, columns, merged cells and the text in every cell, on the computer you
-already have.** Nothing is sent anywhere: it runs on a laptop's CPU or a laptop's GPU, as HTML, Markdown or JSON.
+already have.** Nothing is sent anywhere: it runs on a laptop's CPU or a laptop's GPU, as HTML, Markdown, JSON, CSV or Excel.
 
 Clinics, banks, law offices and workshops keep their numbers in tables inside PDFs and scans. Many of those pages cannot leave the
 building, so a cloud AI service is not an option, and large local models are slow. LynxTSR is two small parts that work as one:
@@ -32,6 +32,9 @@ table = reader.read("table.png")        # a path, a PIL image or an OpenCV array
 table.to_markdown()                     # | Part | 2025 | 2025 | ...
 table.to_html()                         # <table> ... rowspan, colspan, the text
 table.to_dict()                         # cells with spans, boxes and text; the lines read, with their scores
+table.to_csv()                          # Part,2025,2025,...
+table.to_dataframe()                    # a pandas DataFrame, the first row as its header: pip install "lynxtsr[pandas]"
+table.to_excel("table.xlsx")            # an Excel file, merged cells kept: pip install "lynxtsr[excel]"
 table.text[(2, 0)]                      # one cell's text: 'Brake pad'
 ```
 
@@ -40,9 +43,11 @@ From the command line, on pictures or folders of pictures:
 ```
 lynxtsr table.png --format markdown
 lynxtsr scans/ --format json --out answers/
+lynxtsr scans/ --format xlsx --out sheets/
 ```
 
-Markdown has no merged cells: a merged cell's text is written in every place it covers. HTML and JSON keep the spans.
+Markdown, CSV and DataFrames have no merged cells: a merged cell's text is written in every place it covers. HTML, JSON and Excel
+keep the spans. Every cell keeps its text exactly as read; in Excel it is written as text, never as a formula.
 
 ### The structure alone
 

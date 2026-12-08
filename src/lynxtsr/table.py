@@ -1,14 +1,20 @@
 """The answer: a table's rows, columns and cells."""
 from __future__ import annotations
 
+import csv
 import html as _html
+import io
+import os
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, BinaryIO, Iterable, Mapping, Sequence
 
 import numpy as np
 
 from . import glue
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 
 @dataclass(frozen=True)
@@ -97,16 +103,66 @@ class Table:
     def to_markdown(self, text: Mapping[tuple[int, int], str] | None = None) -> str:
         """The table as a Markdown (GitHub) table; the first row is its header. Markdown has no merged cells, so a merged cell's
         text is written in every place it covers. `text` as for to_html."""
-        text = (self.text if text is None else text) or {}
-        g = [[""] * self.n_cols for _ in range(self.n_rows)]
-        for k in self.cells:
-            s = " ".join(text.get((k.row, k.col), "").replace("\\", "\\\\").replace("|", "\\|").split())
-            for r in range(k.row, k.row + k.row_span):
-                for c in range(k.col, k.col + k.col_span):
-                    g[r][c] = s
+        g = [[" ".join(s.replace("\\", "\\\\").replace("|", "\\|").split()) for s in row] for row in self._filled(text)]
         out = ["| " + " | ".join(r) + " |" for r in g]
         out.insert(1, "|" + "|".join(["---"] * self.n_cols) + "|")
         return "\n".join(out)
+
+    def to_csv(self, text: Mapping[tuple[int, int], str] | None = None) -> str:
+        """The table as CSV, one line per row, as in the picture (no header is guessed). CSV has no merged cells, so a merged
+        cell's text is written in every place it covers, as in to_markdown. The text is kept exactly as read, so a cell that
+        starts with = + - or @ is written as it is: a spreadsheet may take it for a formula. To open a table in a spreadsheet,
+        use to_excel, which keeps every cell as text. `text` as for to_html."""
+        buf = io.StringIO()
+        csv.writer(buf, lineterminator="\n").writerows(self._filled(text))
+        return buf.getvalue()
+
+    def to_dataframe(self, text: Mapping[tuple[int, int], str] | None = None, header: bool = True) -> pd.DataFrame:
+        """The table as a pandas DataFrame (pip install "lynxtsr[pandas]"). With header=True the first row gives the column
+        names (a header cell merged across columns names each of them); with header=False every row is data and the
+        columns are numbered. A merged cell's text is written in every place it covers, as in to_markdown. Every value is
+        the text as read: turning "1,200" or "(45)" into a number is left to you. `text` as for to_html."""
+        try:
+            import pandas as pd
+        except ImportError as e:
+            raise ImportError('Table.to_dataframe needs pandas: pip install "lynxtsr[pandas]"') from e
+        g = self._filled(text)
+        return pd.DataFrame(g[1:], columns=g[0]) if header else pd.DataFrame(g)
+
+    def to_excel(self, path: str | os.PathLike[str] | BinaryIO, text: Mapping[tuple[int, int], str] | None = None) -> None:
+        """Write the table to an Excel file, .xlsx (pip install "lynxtsr[excel]"): its merged cells merged as in the picture,
+        a thin border around every cell, each column as wide as its text (up to 60 characters). Every cell is written as
+        text, exactly as read: a cell that reads "=1+1" stays those letters, never a formula. `path` is a file name or a
+        binary file object. `text` as for to_html."""
+        try:
+            from openpyxl import Workbook
+            from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+            from openpyxl.styles import Alignment, Border, Side
+            from openpyxl.utils import get_column_letter
+        except ImportError as e:
+            raise ImportError('Table.to_excel needs openpyxl: pip install "lynxtsr[excel]"') from e
+        text = (self.text if text is None else text) or {}
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Table"
+        thin = Side(style="thin")
+        border, align = Border(left=thin, right=thin, top=thin, bottom=thin), Alignment(vertical="top", wrap_text=True)
+        width = [8] * self.n_cols
+        for k in self.cells:
+            s = ILLEGAL_CHARACTERS_RE.sub("", text.get((k.row, k.col), ""))
+            cell = ws.cell(row=k.row + 1, column=k.col + 1)
+            if s:
+                cell.value = s
+                cell.data_type = "s"                      # text, even when it starts with "="
+                if k.col_span == 1:
+                    width[k.col] = max(width[k.col], min(len(s) + 2, 60))
+            cell.border, cell.alignment = border, align
+            if k.row_span > 1 or k.col_span > 1:          # the merged range takes the border of its first cell
+                ws.merge_cells(start_row=k.row + 1, start_column=k.col + 1,
+                               end_row=k.row + k.row_span, end_column=k.col + k.col_span)
+        for c, w in enumerate(width):
+            ws.column_dimensions[get_column_letter(c + 1)].width = w
+        wb.save(path)
 
     def to_dict(self) -> dict:
         """The table as plain data, for JSON. With its text read, every cell has a "text" and the table its "lines"."""
@@ -131,6 +187,17 @@ class Table:
                 for k in self.cells
             ],
         }
+
+    def _filled(self, text: Mapping[tuple[int, int], str] | None) -> list[list[str]]:
+        """Rows x columns of text, a merged cell's text in every place it covers: for the formats with no merged cells."""
+        text = (self.text if text is None else text) or {}
+        g = [[""] * self.n_cols for _ in range(self.n_rows)]
+        for k in self.cells:
+            s = text.get((k.row, k.col), "")
+            for r in range(k.row, k.row + k.row_span):
+                for c in range(k.col, k.col + k.col_span):
+                    g[r][c] = s
+        return g
 
     def assign(self, words: Iterable[tuple[str, Sequence[float]]]) -> dict[tuple[int, int], str]:
         """Put words into cells. `words` yields (text, box), the box (x0, y0, x1, y1) in pixels of the picture that was read,

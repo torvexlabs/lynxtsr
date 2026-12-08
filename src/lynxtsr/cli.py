@@ -1,7 +1,9 @@
-"""lynxtsr PICTURE|FOLDER ...: whole tables (structure and text) as HTML, Markdown or JSON; --structure for LynxTSR alone."""
+"""lynxtsr PICTURE|FOLDER ...: whole tables (structure and text) as HTML, Markdown, JSON, CSV or Excel; --structure for LynxTSR
+alone."""
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -9,7 +11,7 @@ from pathlib import Path
 from . import __version__
 
 PICTURES = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
-SUFFIX = {"html": ".html", "markdown": ".md", "json": ".json", "otsl": ".txt"}
+SUFFIX = {"html": ".html", "markdown": ".md", "json": ".json", "csv": ".csv", "xlsx": ".xlsx", "otsl": ".txt"}
 
 
 def pictures(paths: list[str]) -> list[Path]:
@@ -26,7 +28,7 @@ def pictures(paths: list[str]) -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="lynxtsr", description="Read tables from pictures: rows, columns, merged cells and the text in them.")
     ap.add_argument("images", nargs="+", help="pictures of one table each, or folders of them")
-    ap.add_argument("--format", choices=["html", "markdown", "json", "otsl"], default="html")
+    ap.add_argument("--format", choices=list(SUFFIX), default="html", help="xlsx needs --out (one Excel file per picture)")
     ap.add_argument("--structure", action="store_true", help="LynxTSR alone: the structure without the text")
     ap.add_argument("--out", help="a folder: one file per picture (default: print)")
     ap.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
@@ -34,6 +36,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--weights", help="the folder with the model files (default: fetched from Hugging Face)")
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
+    if a.format == "xlsx" and not a.out:
+        ap.error("--format xlsx writes Excel files: give --out FOLDER")
+    if a.format == "xlsx" and importlib.util.find_spec("openpyxl") is None:
+        print('--format xlsx needs openpyxl: pip install "lynxtsr[excel]"', file=sys.stderr)
+        return 1
     files = pictures(a.images)
     if not files:
         print("no pictures found", file=sys.stderr)
@@ -59,12 +66,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{f}: {e}", file=sys.stderr)
             failed += 1
             continue
-        text = {"html": t.to_html, "markdown": t.to_markdown, "otsl": lambda: t.otsl,
+        if a.format == "xlsx":
+            t.to_excel(out / f"{f.stem}.xlsx")
+            continue
+        text = {"html": t.to_html, "markdown": t.to_markdown, "csv": t.to_csv, "otsl": lambda: t.otsl,
                 "json": lambda: json.dumps(t.to_dict(), ensure_ascii=False)}[a.format]()
         if out:
-            (out / f"{f.stem}{SUFFIX[a.format]}").write_text(text, encoding="utf-8")
+            (out / f"{f.stem}{SUFFIX[a.format]}").write_text(text, encoding="utf-8", newline="" if a.format == "csv" else None)
         else:
-            print(("\n" if i and a.format == "markdown" else "") + text)
+            print(("\n" if i and a.format in ("markdown", "csv") else "") + text.rstrip("\n"))
     return 1 if failed else 0
 
 

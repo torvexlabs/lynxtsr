@@ -14,6 +14,7 @@ keywords = ["table recognition", "table structure recognition", "ocr", "document
 classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering :: Image Recognition",
+  "Typing :: Typed",
 ]
 dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8", "huggingface_hub>=0.23"]
 dynamic = ["version"]
@@ -21,7 +22,9 @@ dynamic = ["version"]
 [project.optional-dependencies]
 cpu = ["onnxruntime>=1.22"]
 gpu = ["onnxruntime-gpu>=1.22"]
-test = ["pytest", "pillow"]           # pillow: a test reads a PIL picture, one of the three kinds read() takes
+pandas = ["pandas>=2.0"]               # Table.to_dataframe()
+excel = ["openpyxl>=3.1"]              # Table.to_excel(), --format xlsx
+test = ["pytest", "pillow", "pandas>=2.0", "openpyxl>=3.1"]   # pillow: a test reads a PIL picture, one of the three kinds read() takes
 
 [project.scripts]
 lynxtsr = "lynxtsr.cli:main"
