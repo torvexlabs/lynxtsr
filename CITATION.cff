@@ -21,7 +21,7 @@ keywords:
   - "local"
 preferred-citation:
   type: unpublished
-  title: "LynxTSR: An 11.9M-Parameter Split-and-Merge Table Structure Recognizer That Holds Up Away From Its Training Data"
+  title: "LynxTSR: An 11.9M-Parameter Table Structure Recognizer That Holds Up Away From Its Training Data"
   authors:
     - family-names: "Sibisrinivas"
       given-names: "B."

@@ -229,12 +229,12 @@ LynxTSR is built and measured with open work from others:
 
 ## Citation
 
-*LynxTSR: An 11.9M-Parameter Split-and-Merge Table Structure Recognizer That Holds Up Away From Its Training Data*, B. Sibisrinivas,
+*LynxTSR: An 11.9M-Parameter Table Structure Recognizer That Holds Up Away From Its Training Data*, B. Sibisrinivas,
 2026.
 
 ```bibtex
 @misc{sibisrinivas2026lynxtsr,
-  title  = {LynxTSR: An 11.9M-Parameter Split-and-Merge Table Structure Recognizer That Holds Up Away From Its Training Data},
+  title  = {LynxTSR: An 11.9M-Parameter Table Structure Recognizer That Holds Up Away From Its Training Data},
   author = {Sibisrinivas, B.},
   year   = {2026}
 }
