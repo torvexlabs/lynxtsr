@@ -47,6 +47,8 @@ def test_dataframe_takes_the_first_row_as_its_header():
     df = t.to_dataframe()
     assert df.columns.tolist() == FILLED[0] and df.values.tolist() == FILLED[1:]
     assert t.to_dataframe(header=False).values.tolist() == FILLED
+    two = t.to_dataframe(header=2)
+    assert two.columns.tolist() == list(zip(FILLED[0], FILLED[1])) and two.values.tolist() == FILLED[2:]
 
 
 def test_excel_keeps_merged_cells_and_writes_text_never_a_formula(tmp_path):

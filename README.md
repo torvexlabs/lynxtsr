@@ -33,7 +33,7 @@ table.to_markdown()                     # | Part | 2025 | 2025 | ...
 table.to_html()                         # <table> ... rowspan, colspan, the text
 table.to_dict()                         # cells with spans, boxes and text; the lines read, with their scores
 table.to_csv()                          # Part,2025,2025,...
-table.to_dataframe()                    # a pandas DataFrame, the first row as its header: pip install "lynxtsr[pandas]"
+table.to_dataframe(header=2)            # a pandas DataFrame, its top 2 rows as the header: pip install "lynxtsr[pandas]"
 table.to_excel("table.xlsx")            # an Excel file, merged cells kept: pip install "lynxtsr[excel]"
 table.text[(2, 0)]                      # one cell's text: 'Brake pad'
 ```

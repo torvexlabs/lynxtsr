@@ -117,17 +117,20 @@ class Table:
         csv.writer(buf, lineterminator="\n").writerows(self._filled(text))
         return buf.getvalue()
 
-    def to_dataframe(self, text: Mapping[tuple[int, int], str] | None = None, header: bool = True) -> pd.DataFrame:
-        """The table as a pandas DataFrame (pip install "lynxtsr[pandas]"). With header=True the first row gives the column
-        names (a header cell merged across columns names each of them); with header=False every row is data and the
-        columns are numbered. A merged cell's text is written in every place it covers, as in to_markdown. Every value is
-        the text as read: turning "1,200" or "(45)" into a number is left to you. `text` as for to_html."""
+    def to_dataframe(self, text: Mapping[tuple[int, int], str] | None = None, header: bool | int = True) -> pd.DataFrame:
+        """The table as a pandas DataFrame (pip install "lynxtsr[pandas]"). `header` is how many rows at the top name the
+        columns: True or 1, the first row; 2 or more, that many rows as a header of several levels, ("2025", "Units") for
+        a year above its units; False or 0, none, every row is data and the columns are numbered. A header cell merged
+        across columns names each of them. A merged cell's text is written in every place it covers, as in to_markdown.
+        Every value is the text as read: turning "1,200" or "(45)" into a number is left to you. `text` as for to_html."""
         try:
             import pandas as pd
         except ImportError as e:
             raise ImportError('Table.to_dataframe needs pandas: pip install "lynxtsr[pandas]"') from e
-        g = self._filled(text)
-        return pd.DataFrame(g[1:], columns=g[0]) if header else pd.DataFrame(g)
+        g, n = self._filled(text), int(header)
+        if n <= 0:
+            return pd.DataFrame(g)
+        return pd.DataFrame(g[n:], columns=g[0] if n == 1 else pd.MultiIndex.from_arrays(g[:n]))
 
     def to_excel(self, path: str | os.PathLike[str] | BinaryIO, text: Mapping[tuple[int, int], str] | None = None) -> None:
         """Write the table to an Excel file, .xlsx (pip install "lynxtsr[excel]"): its merged cells merged as in the picture,
