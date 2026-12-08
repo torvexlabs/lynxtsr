@@ -28,10 +28,15 @@ BUILD_NAME = {"fp16": "optimised (FP16)", "fp32": "FP32"}
 BATCH = {"fp16": 8, "fp32": 16}      # one batch size per build, fixed: the reference run of each build was made at this size
 
 
-def _model(python, args, cwd, on_progress):
-    """the model in its own process (so the GPU memory read is that run's alone); its '@@ done total rate' lines drive the bar."""
-    p = subprocess.Popen([python, "-u", "-m", "lynxtsr_repro.model"] + args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                         encoding="utf-8", errors="replace")
+def _model(python, args, on_progress):
+    """the model in its own process (so the GPU memory read is that run's alone); its '@@ done total rate' lines drive the bar.
+    It starts in the run's own folder, so the picture paths of the benchmark lists (relative to it) mean the same in both; this
+    package is put on its path, wherever that folder is."""
+    env = dict(os.environ)
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env["PYTHONPATH"] = os.pathsep.join([here] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+    p = subprocess.Popen([python, "-u", "-m", "lynxtsr_repro.model"] + args, cwd=os.getcwd(), env=env, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     tail = []
     for line in p.stdout:
         if line.startswith("@@ "):
@@ -62,7 +67,7 @@ def run(build="fp16", batch=None, benchmarks=KEYS, limit=0, weights=None, data="
     weights = os.path.dirname(os.fspath(get_weights(build, weights)[0]))        # both files of a build, their SHA-256 checked
     print("The model files of the %s build: %s, fetched and SHA-256 checked" % (BUILD_NAME[build], ", ".join(FILES[build])), flush=True)
     os.makedirs(out, exist_ok=True); t_start = time.time(); steps = {}
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = os.path.abspath
+    A = os.path.abspath
     protos = {k: load_protocol(k, protocol) for k in benchmarks}
     n_run = {k: (min(limit, protos[k]["n"]) if limit else protos[k]["n"]) for k in benchmarks}
     env = R.environment(weights, odb_repo, FILES[build])
@@ -87,7 +92,7 @@ def run(build="fp16", batch=None, benchmarks=KEYS, limit=0, weights=None, data="
             key = "run_" + k; dash.start(key, "loading the model")
             ans = os.path.join(out, "%s_%s.json" % (k, build))
             _model(python, ["--list", A(sets[k]["list"]), "--out", A(ans), "--build", build, "--weights", A(weights), "--batch", str(batch), "--limit", str(limit)],
-                   root, functools.partial(dash.tick, key))
+                   functools.partial(dash.tick, key))
             st = json.load(open(os.path.splitext(ans)[0] + "_run.json"))
             dash.done(key, "%s tables / s, GPU memory %s MB" % ("%.0f" % st["tables_per_s"] if st["tables_per_s"] else "-",
                                                                 format(int(st["gpu_memory_mb"]), ",") if st["gpu_memory_mb"] is not None else "-"))
