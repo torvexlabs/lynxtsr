@@ -21,7 +21,7 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 cpu = ["onnxruntime>=1.22"]
-gpu = ["onnxruntime-gpu>=1.22"]
+gpu = ["onnxruntime-gpu[cuda,cudnn]>=1.22"]   # with NVIDIA's CUDA and cuDNN libraries as pip packages, for the CUDA it was built for
 pandas = ["pandas>=2.0"]               # Table.to_dataframe()
 excel = ["openpyxl>=3.1"]              # Table.to_excel(), --format xlsx
 test = ["pytest", "pillow", "pandas>=2.0", "openpyxl>=3.1"]   # pillow: a test reads a PIL picture, one of the three kinds read() takes

@@ -17,7 +17,7 @@ from typing import Sequence
 import cv2
 import numpy as np
 
-from ..reader import Image, _NoGPU, _onnxruntime, load_image
+from ..reader import Image, _no_gpu, _NoGPU, _onnxruntime, load_image
 from ..weights import OCR_FILES, get_files
 from .boxes import PAD, boxes_of, crops, rects_of
 
@@ -47,7 +47,7 @@ def _session(ort, path, device: str, threads: int = 0, shape: dict | None = None
            "enable_cuda_graph": "1"}
     s = ort.InferenceSession(str(path), so, providers=[("CUDAExecutionProvider", opt), "CPUExecutionProvider"])
     if s.get_providers()[0] != "CUDAExecutionProvider":
-        raise _NoGPU("ONNX Runtime did not start its GPU backend: the CUDA 12 / cuDNN 9 libraries were not found")
+        raise _no_gpu()
     return s
 
 

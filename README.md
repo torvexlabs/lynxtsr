@@ -15,8 +15,12 @@ building, so a cloud AI service is not an option, and large local models are slo
 
 ```
 pip install "lynxtsr[cpu]"      # a CPU
-pip install "lynxtsr[gpu]"      # an NVIDIA GPU (CUDA 12)
+pip install "lynxtsr[gpu]"      # an NVIDIA GPU
 ```
+
+With `[gpu]`, pip also installs NVIDIA's CUDA and cuDNN libraries for ONNX Runtime (1.6 GB), so no separate CUDA install is needed.
+The NVIDIA driver must support the CUDA version of the onnxruntime-gpu that pip picks: CUDA 13 for the newest (Python 3.11 and up),
+CUDA 12 on Python 3.10.
 
 The model files (LynxTSR 48 MB and LynxOCR 36 MB for the FP32 build) come from [Hugging Face](https://huggingface.co/torvexlabs/lynxtsr)
 on first use and are checked by SHA-256. To stay offline, put the files in a folder and set `LYNXTSR_WEIGHTS` to it.

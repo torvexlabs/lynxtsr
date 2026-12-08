@@ -150,8 +150,9 @@ class _NoGPU(RuntimeError):
 
 
 def _onnxruntime(gpu: bool):
-    """ONNX Runtime. Its GPU backend needs the CUDA 12 / cuDNN 9 libraries in the process: PyTorch's wheels carry them, and so
-    do the nvidia-* pip packages; either way they are loaded here, before the first session is made."""
+    """ONNX Runtime. Its GPU backend needs NVIDIA's CUDA and cuDNN libraries of the CUDA version it was built for (12 or 13) in
+    the process. `lynxtsr[gpu]` installs them as pip packages (onnxruntime-gpu[cuda,cudnn]); a PyTorch built for the same CUDA
+    version carries them too. They are loaded here, before the first session is made."""
     try:
         import onnxruntime as ort
     except ImportError as e:
@@ -160,15 +161,31 @@ def _onnxruntime(gpu: bool):
         try:
             import torch
 
-            loaded = torch.version.cuda is not None
+            loaded = bool(torch.version.cuda) and torch.version.cuda.split(".")[0] == _cuda_major()
         except Exception:
             loaded = False
-        if not loaded:
+        if not loaded:                                    # no PyTorch, or one for another CUDA: NVIDIA's pip packages
             try:
                 ort.preload_dlls()
             except Exception:
                 pass
     return ort
+
+
+def _cuda_major() -> str:
+    """The CUDA major version the installed onnxruntime-gpu was built for ("12", "13"), or "" when it does not say."""
+    try:
+        from onnxruntime.capi import build_and_package_info as info
+
+        return str(getattr(info, "cuda_version", "") or "").split(".")[0]
+    except Exception:
+        return ""
+
+
+def _no_gpu() -> _NoGPU:
+    v = _cuda_major() or "12 or 13"
+    return _NoGPU(f"ONNX Runtime did not start its GPU backend: NVIDIA's CUDA {v} and cuDNN 9 libraries were not found. "
+                  f"pip install \"lynxtsr[gpu]\" installs them; the NVIDIA driver must support CUDA {v}.")
 
 
 def _session(ort, path: str, device: str, threads: int = 0, cuda_options: dict | None = None):
@@ -181,7 +198,7 @@ def _session(ort, path: str, device: str, threads: int = 0, cuda_options: dict |
         providers.insert(0, ("CUDAExecutionProvider", cuda_options) if cuda_options else "CUDAExecutionProvider")
     s = ort.InferenceSession(path, so, providers=providers)
     if device == "cuda" and s.get_providers()[0] != "CUDAExecutionProvider":
-        raise _NoGPU("ONNX Runtime did not start its GPU backend: the CUDA 12 / cuDNN 9 libraries were not found")
+        raise _no_gpu()
     return s
 
 
