@@ -54,7 +54,13 @@ def run(build="fp16", batch=None, benchmarks=KEYS, limit=0, weights=None, data="
     assert scorer in SCORERS, "scorer is 'lynxteds' or 'ibm'"
     scored_by = scorer_name(scorer)                 # before the long steps: a missing scorer stops the run here
     batch = batch or BATCH[build]
+    try:                                            # the hub's progress bars off before the model files too: the dashboard shows the run
+        from huggingface_hub.utils import disable_progress_bars
+        disable_progress_bars()
+    except Exception:
+        pass
     weights = os.path.dirname(os.fspath(get_weights(build, weights)[0]))        # both files of a build, their SHA-256 checked
+    print("The model files of the %s build: %s, fetched and SHA-256 checked" % (BUILD_NAME[build], ", ".join(FILES[build])), flush=True)
     os.makedirs(out, exist_ok=True); t_start = time.time(); steps = {}
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = os.path.abspath
     protos = {k: load_protocol(k, protocol) for k in benchmarks}
