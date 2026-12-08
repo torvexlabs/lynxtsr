@@ -1,0 +1,81 @@
+# The score gate: LynxTSR's own score on OmniDocBench's 665 tables. It runs on a push or pull request that touches what makes or
+# scores the model's answers, once a week (a new onnxruntime, OpenCV, NumPy or LynxTEDS release changes nothing in this repo), and
+# on the Run workflow button. LynxTSR built from the commit reads the 665 on a CPU with the FP32 files from Hugging Face (checked
+# by SHA-256); the paper's chain scores the answers with LynxTEDS installed fresh from PyPI. The run fails if the mean TEDS-S is
+# below 95.00 or a table goes unscored. The summary page shows the mean, the authors' recorded run and every table that changed.
+name: Score gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/lynxtsr/**"
+      - "pyproject.toml"
+      - "reproduce/lynxtsr_repro/**"
+      - "reproduce/protocol/**"
+      - "checks/score_gate/**"
+      - ".github/workflows/score-gate.yml"
+  pull_request:
+    paths:
+      - "src/lynxtsr/**"
+      - "pyproject.toml"
+      - "reproduce/lynxtsr_repro/**"
+      - "reproduce/protocol/**"
+      - "checks/score_gate/**"
+      - ".github/workflows/score-gate.yml"
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: score-gate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    name: TEDS-S on the 665, CPU, FP32, floor 95.00
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: LynxTSR from this commit, LynxTEDS fresh from PyPI, and the paper's scoring chain
+        run: python -m pip install ".[cpu]" --only-binary=lynxteds lynxteds "paddlex==3.7.2" beautifulsoup4 pylatexenc lxml
+
+      - name: OmniDocBench's repository at the pinned commit, for its table normalisation
+        run: |
+          git clone -q --filter=blob:none https://github.com/opendatalab/OmniDocBench.git reproduce/OmniDocBench
+          git -C reproduce/OmniDocBench checkout -q f133a71e9e91c3621c7ce8994200a7b394a06eb3
+
+      - name: The 665 pictures, built and checked on an earlier run
+        uses: actions/cache@v6
+        with:
+          path: reproduce/data/odb
+          key: odb-${{ hashFiles('reproduce/protocol/odb.json.gz', 'reproduce/lynxtsr_repro/benchmarks.py') }}
+
+      - name: The model files, fetched on an earlier run
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface/hub/models--torvexlabs--lynxtsr
+          key: weights-${{ hashFiles('src/lynxtsr/weights.py') }}
+
+      - name: The gate
+        run: python checks/score_gate/gate.py
+
+      - name: Keep the answers and the scores of this run
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: score-gate
+          path: reproduce/out/gate/
+          if-no-files-found: ignore
