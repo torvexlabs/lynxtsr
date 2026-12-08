@@ -2,7 +2,7 @@
 
 Open `reproduce.ipynb` in Google Colab with a GPU (Runtime > Change runtime type > T4 GPU), or on Kaggle with a GPU, and run every
 cell. It downloads the four benchmarks from their public homes at pinned revisions, checks every picture by SHA-256, runs the
-released files, scores them and shows TEDS-S beside the authors' own run of the same files, with the paper's numbers next to it. About 40 minutes and 4 GB of downloads on a Colab T4.
+released files, scores them and shows TEDS-S beside the authors' own run of the same files, with the paper's numbers next to it. About 15 to 20 minutes and 4 GB of downloads on a Colab T4.
 
 | benchmark | tables | source |
 |---|---|---|

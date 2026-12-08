@@ -196,7 +196,7 @@ Docling team for the plugin system that makes the swap one line. More in
 
 [`reproduce/`](https://github.com/torvexlabs/lynxtsr/tree/main/reproduce) downloads the four benchmarks from their public homes,
 checks every picture by SHA-256, runs the released files on a GPU, scores them, and shows one table beside the paper's numbers.
-About 40 minutes on a Colab T4:
+About 15 to 20 minutes on a Colab T4:
 [open it in Colab](https://colab.research.google.com/github/torvexlabs/lynxtsr/blob/main/reproduce/reproduce.ipynb).
 [`dpbench.py`](https://github.com/torvexlabs/lynxtsr/blob/main/plugins/docling-lynxtsr/benchmark/dpbench.py) runs DP-Bench through
 Docling, with and without the plugin, and scores both with DP-Bench's own evaluation script.
