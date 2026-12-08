@@ -80,6 +80,18 @@ converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(p
 converter.convert("report.pdf").document.export_to_markdown()
 ```
 
+Docling's layout model, OCR and words stay; only the table model changes. Against TableFormer, the table model Docling ships:
+
+| | TableFormer | LynxTSR |
+|---|---|---|
+| Docling's own 330 OmniDocBench tables, TEDS-S | 91.68 | **97.07** |
+| DP-Bench, 200 whole PDFs through Docling, TEDS-S / TEDS | 93.88 / 92.48 | **94.46 / 93.71** |
+| DP-Bench, table F1 | **0.92** | 0.90 |
+| Docling's table step, laptop GPU / CPU, ms per table | 387 / 1,630 | **67 / 174** |
+
+The 330 are the tables Docling's own evaluation tool reports on, read as cut-out pictures by both models. DP-Bench is scored by its
+own evaluation script, with Docling 2.150 as shipped against the same with the plugin.
+
 ## How well it reads whole tables
 
 TEDS (structure and text) and TEDS-S (structure only) on OmniDocBench's 665 table pictures, from the picture file to the table,

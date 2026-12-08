@@ -28,10 +28,16 @@ Against Docling's own table model, TableFormer:
 
 | | TableFormer | LynxTSR |
 |---|---|---|
-| DP-Bench, full pages through Docling, TEDS-S / TEDS | 93.88 / 92.48 | **94.46 / 93.71** |
-| Docling's table step, GPU / CPU, ms per table | 387 / 1,630 | **67 / 174** |
+| Docling's own 330 OmniDocBench tables, TEDS-S | 91.68 | **97.07** |
+| DP-Bench, 200 whole PDFs through Docling, TEDS-S / TEDS | 93.88 / 92.48 | **94.46 / 93.71** |
 | DP-Bench, table F1 | **0.92** | 0.90 |
+| Docling's table step, GPU / CPU, ms per table | 387 / 1,630 | **67 / 174** |
 
-Measured with Docling 2.150 and the FP32 files. The table step renders the page and places its words; it is timed by Docling itself.
+The 330 are the tables Docling's own evaluation tool reports on, read as cut-out pictures by both models. DP-Bench is scored by its
+own evaluation script, with Docling 2.150 as shipped against the same with the plugin, and the FP32 files. The table step renders
+the page and places its words; it is timed by Docling itself.
+
+Every push that touches the plugin, and every Monday, CI installs the newest Docling and reads a whole page with the plugin: Docling's
+own test page with a table.
 
 Apache License 2.0.
