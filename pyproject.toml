@@ -21,7 +21,7 @@ dynamic = ["version"]
 [project.optional-dependencies]
 cpu = ["onnxruntime>=1.22"]
 gpu = ["onnxruntime-gpu>=1.22"]
-test = ["pytest"]
+test = ["pytest", "pillow"]           # pillow: a test reads a PIL picture, one of the three kinds read() takes
 
 [project.scripts]
 lynxtsr = "lynxtsr.cli:main"
