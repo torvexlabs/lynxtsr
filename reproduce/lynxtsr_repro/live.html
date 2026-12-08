@@ -1,0 +1,178 @@
+<div id="tsr-__UID__">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+/* Layout: one flat console ruled by 1px lines, no cards and no shadows. Rows, top to bottom: a header (state, title, run settings);
+   four figures side by side (progress, elapsed, remaining, throughput); a 2px line of overall progress; the pipeline as a table
+   (benchmarks down, steps across) beside the machine's four readings; one strip of ticks per benchmark, a tick per group of
+   batches; the result table; a footer line.  Neutral greys; blue only for what is running, green only for what is done. */
+#tsr-__UID__{--bg:#0a0a0a;--fg:#ededed;--mut:#a1a1a1;--dim:#6b6b6b;--line:#242424;--soft:#161616;--run:#3b9dff;--ok:#3ecf8e;--warn:#f5a524;--bad:#ff5c5c;--idle:#262626;
+ --sans:"Geist","Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ max-width:1080px;margin:8px auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+ font:400 13px/1.45 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;box-sizing:border-box}
+/* one look, dark, whatever the viewer's theme */
+#tsr-__UID__ *{box-sizing:border-box}
+#tsr-__UID__ .row{border-top:1px solid var(--line)} #tsr-__UID__ .row:first-of-type{border-top:none}
+#tsr-__UID__ .head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 20px}
+#tsr-__UID__ .head .l{display:flex;align-items:center;gap:10px;min-width:0}
+#tsr-__UID__ .head h1{font:600 14px/1.3 var(--sans);margin:0;letter-spacing:-.005em}
+#tsr-__UID__ .badge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 7px;border:1px solid var(--line);border-radius:999px;font:500 12px/1.5 var(--sans);color:var(--mut);white-space:nowrap}
+#tsr-__UID__ .meta{font:400 12px/1.4 var(--mono);color:var(--mut);text-align:right}
+/* state glyphs */
+#tsr-__UID__ .gl{flex:none;display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px}
+#tsr-__UID__ .gl.wait{border:1.5px solid var(--dim);opacity:.6}
+#tsr-__UID__ .gl.run{border:1.5px solid var(--idle);border-top-color:var(--run);animation:tsrr__UID__ .8s linear infinite}
+#tsr-__UID__ .gl.done{background:var(--ok);position:relative} #tsr-__UID__ .gl.failed{background:var(--bad);position:relative}
+#tsr-__UID__ .gl.done:after{content:"";position:absolute;left:3.7px;top:1.9px;width:3px;height:6px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(42deg)}
+#tsr-__UID__ .gl.failed:after{content:"";position:absolute;left:5.2px;top:2.6px;width:1.6px;height:6.8px;background:var(--bg)}
+#tsr-__UID__ .gl.slow{border:1.5px solid var(--idle);border-top-color:var(--warn);animation:tsrr__UID__ 1.6s linear infinite}
+@keyframes tsrr__UID__{to{transform:rotate(360deg)}}
+/* figures */
+#tsr-__UID__ .figs{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.25fr}
+#tsr-__UID__ .fig{padding:16px 20px 15px;border-left:1px solid var(--line);min-width:0} #tsr-__UID__ .fig:first-child{border-left:none}
+#tsr-__UID__ .lab{font:400 12px/1.3 var(--sans);color:var(--mut)}
+#tsr-__UID__ .val{font:600 30px/1.15 var(--sans);letter-spacing:-.03em;margin-top:6px;white-space:nowrap}
+#tsr-__UID__ .val small{font:400 13px/1 var(--sans);letter-spacing:0;color:var(--mut);margin-left:6px}
+#tsr-__UID__ .sub{font:400 12px/1.35 var(--sans);color:var(--dim);margin-top:5px;min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tsr-__UID__ .fig.t{display:flex;gap:14px;align-items:flex-end;justify-content:space-between} #tsr-__UID__ .fig.t canvas{width:46%;height:42px;flex:none}
+#tsr-__UID__ .prog{height:2px;background:var(--idle)} #tsr-__UID__ .prog div{height:100%;width:0;background:var(--run);transition:width .8s cubic-bezier(.2,.7,.2,1)}
+#tsr-__UID__ .prog.done div{background:var(--ok)}
+/* pipeline + system */
+#tsr-__UID__ .body{display:grid;grid-template-columns:minmax(0,1fr) 290px}
+#tsr-__UID__ .pane{padding:16px 20px 8px;min-width:0} #tsr-__UID__ .pane.sys{border-left:1px solid var(--line);padding-bottom:16px}
+#tsr-__UID__ .ttl{font:500 13px/1.3 var(--sans);margin-bottom:10px} #tsr-__UID__ .ttl span{color:var(--dim);font-weight:400;margin-left:8px}
+#tsr-__UID__ table{width:100%;border-collapse:collapse}
+#tsr-__UID__ table.m th{font:400 12px/1.3 var(--sans);color:var(--mut);text-align:left;padding:0 16px 8px 0}
+#tsr-__UID__ table.m td{padding:10px 16px 10px 0;border-top:1px solid var(--line);vertical-align:top;width:27%}
+#tsr-__UID__ table.m td:first-child{width:19%;font-weight:500;padding-top:11px} #tsr-__UID__ table.m td:last-child,#tsr-__UID__ table.m th:last-child{padding-right:0}
+#tsr-__UID__ .c .l1{display:flex;align-items:center;gap:8px}
+#tsr-__UID__ .c .l1 b{font:400 12.5px/1.3 var(--mono);flex:1;min-width:0;white-space:nowrap} #tsr-__UID__ .c .l1 span{font:400 12px/1.3 var(--mono);color:var(--dim)}
+#tsr-__UID__ .c .bar{height:2px;background:var(--idle);margin-top:7px;border-radius:2px;overflow:hidden}
+#tsr-__UID__ .c .bar div{height:100%;width:0;background:var(--run);transition:width .7s cubic-bezier(.2,.7,.2,1)}
+#tsr-__UID__ .c.done .bar div{background:var(--ok)} #tsr-__UID__ .c.failed .bar div{background:var(--bad)}
+#tsr-__UID__ .c .l2{font:400 12px/1.35 var(--sans);color:var(--dim);margin-top:5px;min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tsr-__UID__ .c.wait .l1 b{color:var(--dim)} #tsr-__UID__ .c.failed .l2{color:var(--bad);white-space:normal}
+/* the cell that is running now: a faint tint, so the eye lands on it */
+#tsr-__UID__ .c{border-radius:8px;margin:-6px -9px;padding:6px 9px;transition:background .3s,box-shadow .3s}
+#tsr-__UID__ .c.run{background:rgba(59,157,255,.085);box-shadow:inset 0 0 0 1px rgba(59,157,255,.22)}
+#tsr-__UID__ .loadb{display:none;align-items:center;gap:8px;height:35px;margin-top:6px;font:400 13px/1 var(--sans);color:var(--mut)}
+/* optional look "glass": only the floating layer (header, badge, running cell, footer) becomes glass with a bright rim, over two
+   faint lights that give the glass something to bend; the content stays flat and ruled */
+#tsr-__UID__>div{position:relative}
+#tsr-__UID__ .amb{display:none;position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none}
+#tsr-__UID__.glass{position:relative;--bg:#050607;--line:rgba(255,255,255,.085);--soft:rgba(255,255,255,.03)}
+#tsr-__UID__.glass .amb{display:block}
+#tsr-__UID__ .a1{width:560px;height:300px;left:-140px;top:-190px;background:#2463d6;opacity:.46}
+#tsr-__UID__ .a2{width:480px;height:280px;right:-150px;top:-170px;background:#0f9f8c;opacity:.28}
+#tsr-__UID__.glass .head{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.17)}
+#tsr-__UID__.glass .badge{color:var(--fg);border-color:rgba(255,255,255,.24);background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.055));
+ -webkit-backdrop-filter:blur(16px) saturate(190%);backdrop-filter:blur(16px) saturate(190%);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.28),0 4px 14px rgba(0,0,0,.4)}
+#tsr-__UID__.glass .c.run{background:linear-gradient(180deg,rgba(110,180,255,.22),rgba(59,157,255,.075));-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 0 0 1px rgba(120,185,255,.32),0 8px 20px rgba(15,70,170,.28)}
+#tsr-__UID__.glass .foot{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+#tsr-__UID__.glass .prog div{box-shadow:0 0 12px rgba(59,157,255,.85)}
+#tsr-__UID__ .s{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+#tsr-__UID__ .s:first-of-type{border-top:none;padding-top:0}
+#tsr-__UID__ .s b{font:400 12.5px/1.3 var(--mono)} #tsr-__UID__ .s canvas{grid-column:1/-1;width:100%;height:26px;display:block;margin-top:4px}
+/* batches */
+#tsr-__UID__ .strips{padding:16px 20px 14px}
+#tsr-__UID__ .strip{display:grid;grid-template-columns:19% minmax(0,1fr) 150px;gap:0 16px;align-items:center;padding:5px 0}
+#tsr-__UID__ .strip canvas{width:100%;height:22px;display:block} #tsr-__UID__ .strip .k{font:400 12px/1.3 var(--mono);color:var(--dim);text-align:right;white-space:nowrap}
+#tsr-__UID__ .key{color:var(--dim);font-weight:400} #tsr-__UID__ .key i{display:inline-block;width:3px;height:10px;border-radius:1px;margin:0 5px 0 12px;vertical-align:-1px}
+/* result + footer */
+#tsr-__UID__ .res{padding:18px 20px 18px;overflow-x:auto;animation:tsrin__UID__ .5s ease-out}
+@keyframes tsrin__UID__{from{opacity:0}to{opacity:1}}
+#tsr-__UID__ .foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 20px;background:var(--soft);font-size:12.5px;color:var(--mut)}
+#tsr-__UID__ .foot .l{display:flex;align-items:center;gap:9px;color:var(--fg)} #tsr-__UID__ .foot code{font:400 12px/1.4 var(--mono);color:var(--mut)}
+@media (max-width:860px){#tsr-__UID__ .figs{grid-template-columns:1fr 1fr}#tsr-__UID__ .fig:nth-child(3){border-left:none}#tsr-__UID__ .fig:nth-child(n+3){border-top:1px solid var(--line)}
+ #tsr-__UID__ .body{grid-template-columns:1fr}#tsr-__UID__ .pane.sys{border-left:none;border-top:1px solid var(--line);padding-top:16px}
+ #tsr-__UID__ .strip{grid-template-columns:1fr auto}#tsr-__UID__ .strip canvas{grid-column:1/-1;grid-row:2;margin-top:4px}#tsr-__UID__ .meta{text-align:left}}
+@media (prefers-reduced-motion:reduce){#tsr-__UID__ *{animation:none!important;transition:none!important}}
+</style>
+<i class="amb a1"></i><i class="amb a2"></i>
+<div class="row head">
+ <div class="l"><h1 data-k="title"></h1><span class="badge"><i class="gl run" data-k="glyph"></i><span data-k="livetxt">Running</span></span></div>
+ <div class="meta" data-k="chips"></div>
+</div>
+<div class="row figs">
+ <div class="fig"><div class="lab" data-k="mainlab">Progress</div><div class="val"><span data-k="read">0</span><small data-k="readof"></small></div><div class="sub" data-k="now"></div></div>
+ <div class="fig"><div class="lab">Elapsed</div><div class="val" data-k="elapsed">0:00</div><div class="sub" data-k="allpct"></div></div>
+ <div class="fig"><div class="lab">Remaining, estimated</div><div class="val" data-k="whole">&ndash;</div><div class="sub" data-k="stepeta"></div></div>
+ <div class="fig t"><div><div class="lab">Throughput</div><div class="val" data-k="ratewrap"><span data-k="rate">&ndash;</span><small>tables / s</small></div><div class="loadb" data-k="rateload"><i class="gl run"></i>Loading model</div><div class="sub" data-k="ratesub">model step</div></div><canvas data-k="s_tps" data-c="--run"></canvas></div>
+</div>
+<div class="prog" data-k="prog"><div data-k="allbar"></div></div>
+<div class="row body">
+ <div class="pane"><div class="ttl">Pipeline</div><table class="m" data-k="matrix"></table></div>
+ <div class="pane sys"><div class="ttl">System</div><div data-k="gauges"></div></div>
+</div>
+<div class="row strips"><div class="ttl">Batches<span data-k="unit"></span><span class="key"><i style="background:var(--idle)"></i>queued<i style="background:var(--run);opacity:.45"></i>verified<i style="background:var(--run)"></i>read<i style="background:var(--ok)"></i>scored</span></div><div data-k="field"></div></div>
+<div data-k="result"></div>
+<div data-k="banner"></div>
+</div>
+<script>
+(function(){
+ var U='__UID__', root=document.getElementById('tsr-'+U); if(!root) return;
+ var S=null, got=0, built=false, tw={}, hist={}, fin=false, rateMax=1, phase=0;
+ function q(k){return root.querySelector('[data-k="'+k+'"]')}
+ function fmt(n){return Math.round(n).toLocaleString('en-US')}
+ function clock(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(c<10?'0':'')+c}
+ function esc(t){var d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML}
+ function css(v){return getComputedStyle(root).getPropertyValue(v).trim()}
+ function num(k,el,target,suffix){var t=tw[k]||(tw[k]={v:0});t.t=target;t.el=el;t.s=suffix||''}
+ function push(k,v,max){var h=hist[k]||(hist[k]={v:[],max:max||1});h.v.push(v);if(h.v.length>150)h.v.shift();if(max)h.max=max;else h.max=Math.max(h.max,v)}
+ function size(cv,ht){var d=window.devicePixelRatio||1,w=cv.clientWidth;if(!w)return null;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(ht*d)){cv.width=Math.round(w*d);cv.height=Math.round(ht*d)}
+  var c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,ht);return {c:c,w:w}}
+ function spark(cv,h,color){var ht=cv.clientHeight,o=size(cv,ht);if(!o)return;var c=o.c,w=o.w,v=h.v,n=v.length;
+  c.strokeStyle=css('--line');c.lineWidth=1;c.beginPath();c.moveTo(0,ht-.5);c.lineTo(w,ht-.5);c.stroke();if(n<2)return;
+  var step=w/149,x0=w-(n-1)*step,y=function(a){return ht-1.5-(ht-5)*Math.min(1,a/(h.max||1))};
+  c.beginPath();c.moveTo(x0,ht);for(var i=0;i<n;i++)c.lineTo(x0+i*step,y(v[i]));c.lineTo(w,ht);c.closePath();c.globalAlpha=.12;c.fillStyle=color;c.fill();c.globalAlpha=1;
+  c.beginPath();for(i=0;i<n;i++){if(i)c.lineTo(x0+i*step,y(v[i]));else c.moveTo(x0,y(v[0]))}c.strokeStyle=color;c.lineWidth=1.25;c.lineJoin='round';c.stroke()}
+ function strip(cv,b){var ht=22,o=size(cv,ht);if(!o)return;var c=o.c,w=o.w,nb=Math.ceil(b.total/S.unit),n=Math.max(1,Math.min(nb,Math.floor(w/5))),p=nb*5<=w?5:w/n,tw_=Math.max(2,p-2);
+  var idle=css('--idle'),run=css('--run'),ok=css('--ok'),bad=css('--bad');
+  for(var i=0;i<n;i++){var s=(i/n)*b.total,x=i*p;c.globalAlpha=1;
+   if(b.scored>s)c.fillStyle=ok;else if(b.read>s)c.fillStyle=run;else if(b.failed){c.fillStyle=bad;c.globalAlpha=.4}else if(b.checked>s){c.fillStyle=run;c.globalAlpha=.42}else c.fillStyle=idle;
+   c.fillRect(x,0,tw_,ht)}c.globalAlpha=1}
+ function build(){built=true;if(S.look==='glass')root.className='glass';q('title').textContent=S.title;q('chips').textContent=S.chips.join('  ·  ');q('unit').textContent=S.unit+' tables each';
+  var gs=[['gl','GPU utilisation','--run'],['gm','GPU memory','--run'],['cpu','CPU','--mut'],['ram','RAM','--mut']];
+  q('gauges').innerHTML=gs.map(function(g){return '<div class="s"><span class="lab">'+g[1]+'</span><b data-k="v_'+g[0]+'">&ndash;</b><canvas data-k="s_'+g[0]+'" data-c="'+g[2]+'"></canvas></div>'}).join('');
+  var bs=[],seen={};S.rows.forEach(function(r){if(!seen[r.b]){seen[r.b]=1;bs.push(r)}});
+  q('field').innerHTML=bs.map(function(r){return '<div class="strip"><div>'+esc(r.label)+'</div><canvas data-k="f_'+r.b+'"></canvas><div class="k" data-k="fk_'+r.b+'"></div></div>'}).join('');
+  var heads=['Verify','Inference','Scoring'];
+  q('matrix').innerHTML='<tr><th>Benchmark</th>'+heads.map(function(g){return '<th>'+g+'</th>'}).join('')+'</tr>'+bs.map(function(r){
+   return '<tr><td>'+esc(r.label)+'</td>'+[0,1,2].map(function(g){return '<td><div class="c wait" data-k="c_'+g+'_'+r.b+'"><div class="l1"><i class="gl wait"></i><b></b><span></span></div><div class="bar"><div></div></div><div class="l2"></div></div></td>'}).join('')+'</tr>'}).join('')}
+ function render(){if(!S)return;if(!built)build();var m=S.machine||{},ck=0,rd=0,sc=0,tot=0,tot0=0,per={};
+  S.rows.forEach(function(r){var b=per[r.b]||(per[r.b]={checked:0,read:0,scored:0,total:0,failed:false});if(r.g===0){ck+=r.done;tot0+=r.total;b.cfrac=r.total?r.done/r.total:0}
+   if(r.g===1){rd+=r.done;tot+=r.total;b.read=r.done;b.total=r.total}if(r.g===2){sc+=r.done;b.scored=r.done}if(r.state==='failed')b.failed=true;
+   var el=q('c_'+r.g+'_'+r.b);if(!el)return;var st=({waiting:'wait',running:'run',done:'done',failed:'failed'})[r.state];el.className='c '+st;el.querySelector('.gl').className='gl '+st;
+   el.querySelector('.bar div').style.width=(r.total?100*r.done/r.total:(r.state==='done'?100:0))+'%';
+   var a=el.querySelector('.l1 b'),z=el.querySelector('.l1 span'),l2=el.querySelector('.l2');
+   if(r.state==='waiting'){a.textContent='Queued';z.textContent='';l2.textContent=''}
+   else{num('n_'+r.key,a,r.done,' / '+fmt(r.total));z.textContent=r.state==='running'?(r.eta!=null?clock(r.eta):''):clock(r.secs);l2.textContent=r.state==='running'?r.note:r.summary;l2.title=l2.textContent}});
+  Object.keys(per).forEach(function(k){var b=per[k];b.checked=Math.round((b.cfrac||0)*b.total);var cv=q('f_'+k);if(cv)strip(cv,b);
+   var kk=q('fk_'+k),nb=Math.ceil(b.total/S.unit),bt=function(v){return fmt(Math.min(nb,Math.ceil(v/S.unit)))};
+   if(kk)kk.textContent=b.scored?bt(b.scored)+' / '+fmt(nb)+' scored':(b.read?bt(b.read)+' / '+fmt(nb)+' read':(b.checked?bt(b.checked)+' / '+fmt(nb)+' verified':fmt(nb)+' queued'))});
+  if(S.now&&S.now.g!=null)phase=S.now.g;if(S.banner&&S.banner.ok)phase=2;
+  q('mainlab').textContent=['Pictures verified','Tables read','Tables scored'][phase];num('read',q('read'),[ck,rd,sc][phase]);q('readof').textContent='/ '+fmt([tot0,tot,tot][phase]);
+  if(S.banner){for(var x in tw)tw[x].v=tw[x].t}
+  q('now').textContent=S.now?(['Verify','Inference','Scoring'][S.now.g]||S.now.step)+'  ·  '+S.now.label:(S.banner?(S.banner.ok?'All steps complete':'Stopped'):'Starting');
+  var ld=!!(S.now&&S.now.g===1&&!S.rate);q('ratewrap').style.display=ld?'none':'';q('rateload').style.display=ld?'flex':'none';
+  q('rate').textContent=S.rate?S.rate.toFixed(0):'–';q('allbar').style.width=(100*S.frac).toFixed(1)+'%';q('allpct').textContent=(100*S.frac).toFixed(0)+' % of the run';
+  if(m.gpu_load!=null){push('gl',m.gpu_load,100);q('v_gl').textContent=m.gpu_load.toFixed(0)+' %';push('gm',m.gpu_mb,m.gpu_total_mb);q('v_gm').textContent=fmt(m.gpu_mb)+' / '+fmt(m.gpu_total_mb)+' MB'}
+  if(m.cpu!=null){push('cpu',m.cpu,100);q('v_cpu').textContent=m.cpu.toFixed(0)+' %';push('ram',m.ram_gb,m.ram_total_gb);q('v_ram').textContent=m.ram_gb.toFixed(1)+' / '+m.ram_total_gb.toFixed(1)+' GB'}
+  rateMax=Math.max(rateMax,S.rate||0);push('tps',S.rate||0,rateMax*1.15);q('ratesub').textContent=rateMax>1?'peak '+rateMax.toFixed(0)+' tables / s':'model step';
+  if(S.banner&&rateMax>1){q('rate').textContent=rateMax.toFixed(0);q('ratesub').textContent='peak during the run'}
+  ['gl','gm','cpu','ram','tps'].forEach(function(k){var cv=q('s_'+k);if(cv&&hist[k])spark(cv,hist[k],css(cv.getAttribute('data-c')))});
+  if(S.result&&!q('result').firstChild)q('result').innerHTML='<div class="row res">'+S.result+'</div>';
+  if(S.banner&&!fin){fin=true;q('glyph').className='gl '+(S.banner.ok?'done':'failed');q('livetxt').textContent=S.banner.ok?'Completed':'Failed';if(S.banner.ok)q('prog').className='prog done';
+   q('banner').innerHTML='<div class="row foot"><div class="l"><i class="gl '+(S.banner.ok?'done':'failed')+'"></i><span>'+esc(S.banner.text)+'</span></div></div>';
+   try{var A=new (window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.connect(g);g.connect(A.destination);o.frequency.value=S.banner.ok?880:330;g.gain.value=.05;o.start();o.stop(A.currentTime+.3)}catch(e){}}}
+ function frame(){var k,t,d,x;for(k in tw){t=tw[k];d=t.t-t.v;if(Math.abs(d)<.6)t.v=t.t;else t.v+=d*.45;x=fmt(t.v)+t.s;if(t.el&&t.last!==x){t.el.textContent=x;t.last=x}}
+  if(S){var lag=fin?0:(Date.now()-got)/1000;q('elapsed').textContent=clock(S.elapsed+lag);q('whole').textContent=fin?'0:00':(S.whole!=null?clock(S.whole-lag):'–');
+   q('stepeta').textContent=fin?'':((S.now&&S.now.eta!=null)?'this step '+clock(S.now.eta-lag):'');
+   if(!fin){var slow=lag>12;q('glyph').className='gl '+(slow?'slow':'run');q('livetxt').textContent=slow?'No update for '+Math.floor(lag)+' s':'Running'}}
+  setTimeout(frame,100)}   /* ten light updates a second, not sixty: the page should cost the viewer's machine almost nothing */
+ window['__tsrDash_'+U]={update:function(s){S=s;got=Date.now();try{render()}catch(e){if(window.console)console.log(e)}}};
+ window.addEventListener('resize',function(){try{render()}catch(e){}});
+ window['__tsrDash_'+U].update(__STATE__);frame();
+})();
+</script>

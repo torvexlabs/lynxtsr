@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docling-lynxtsr"
+version = "0.1.0"
+description = "LynxTSR as the table model of Docling"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "B. Sibisrinivas" }]
+dependencies = ["lynxtsr>=0.1.0", "docling>=2.150"]
+
+[project.optional-dependencies]
+cpu = ["lynxtsr[cpu]"]
+gpu = ["lynxtsr[gpu]"]
+
+# Docling finds its plugins by this entry point
+[project.entry-points.docling]
+lynxtsr = "docling_lynxtsr.plugin"
+
+[project.urls]
+Homepage = "https://github.com/torvexlabs/lynxtsr"
+Author = "https://github.com/sibisrinivasb"
+
+[tool.setuptools.packages.find]
+where = ["src"]

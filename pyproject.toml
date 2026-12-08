@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lynxtsr"
+description = "Whole tables from pictures - rows, columns, merged cells and their text - on a laptop CPU or GPU"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "B. Sibisrinivas" }]
+keywords = ["table recognition", "table structure recognition", "ocr", "document parsing", "onnx", "local"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8", "huggingface_hub>=0.23"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+cpu = ["onnxruntime>=1.22"]
+gpu = ["onnxruntime-gpu>=1.22"]
+test = ["pytest"]
+
+[project.scripts]
+lynxtsr = "lynxtsr.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/torvexlabs/lynxtsr"
+Weights = "https://huggingface.co/torvexlabs/lynxtsr"
+Author = "https://github.com/sibisrinivasb"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]          # LynxTSR's own tests; the folder plugins/ carries its own
+
+[tool.setuptools.dynamic]
+version = { attr = "lynxtsr.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use LynxTSR, please cite the paper below."
+title: "LynxTSR"
+type: software
+abstract: "Whole tables from pictures - rows, columns, merged cells and the text in every cell - on a laptop's CPU or GPU. LynxTSR reads the structure (11.88M parameters, one pass) and LynxOCR reads the text (PaddlePaddle's PP-OCRv6, guided by LynxTSR's grid)."
+authors:
+  - family-names: "Sibisrinivas"
+    given-names: "B."
+    orcid: "https://orcid.org/0009-0007-9548-427X"
+version: "0.2.0"
+date-released: "2026-12-08"
+license: Apache-2.0
+repository-code: "https://github.com/torvexlabs/lynxtsr"
+url: "https://huggingface.co/torvexlabs/lynxtsr"
+keywords:
+  - "table recognition"
+  - "table structure recognition"
+  - "ocr"
+  - "document parsing"
+  - "onnx"
+  - "local"
+preferred-citation:
+  type: unpublished
+  title: "LynxTSR: An 11.9M-Parameter Split-and-Merge Table Structure Recognizer That Holds Up Away From Its Training Data"
+  authors:
+    - family-names: "Sibisrinivas"
+      given-names: "B."
+      orcid: "https://orcid.org/0009-0007-9548-427X"
+  year: 2026
