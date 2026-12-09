@@ -9,6 +9,7 @@ authors:
     orcid: "https://orcid.org/0009-0007-9548-427X"
 version: "0.2.0"
 date-released: "2026-12-08"
+doi: "10.5281/zenodo.24990995"
 license: Apache-2.0
 repository-code: "https://github.com/torvexlabs/lynxtsr"
 url: "https://huggingface.co/torvexlabs/lynxtsr"

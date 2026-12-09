@@ -8,6 +8,7 @@
   <a href="https://pypi.org/project/lynxtsr/"><img src="https://img.shields.io/pypi/v/lynxtsr.svg" alt="PyPI"></a>
   <a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python"></a>
   <a href="https://github.com/torvexlabs/lynxtsr/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"></a>
+  <a href="https://doi.org/10.5281/zenodo.24990994"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24990994.svg" alt="DOI"></a>
   <a href="https://github.com/torvexlabs/lynxtsr/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/torvexlabs/lynxtsr/ci.yml?branch=main&label=tests" alt="Tests"></a>
   <a href="https://github.com/torvexlabs/lynxtsr/actions/workflows/score-gate.yml"><img src="https://img.shields.io/github/actions/workflow/status/torvexlabs/lynxtsr/score-gate.yml?branch=main&label=TEDS-S%20gate%20%E2%89%A5%2095" alt="TEDS-S gate"></a>
   <a href="https://github.com/torvexlabs/lynxtsr/actions/workflows/docling.yml"><img src="https://img.shields.io/github/actions/workflow/status/torvexlabs/lynxtsr/docling.yml?branch=main&label=Docling%20plugin" alt="Docling plugin"></a>
