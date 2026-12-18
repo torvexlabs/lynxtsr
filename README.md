@@ -17,9 +17,9 @@
   <a href="https://colab.research.google.com/github/torvexlabs/lynxtsr/blob/main/reproduce/reproduce.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab"></a>
 </p>
 
-**LynxTSR reads the structure of a table from its picture: its rows, its columns and its merged cells, in one pass, with an
-11.88M-parameter model.** With LynxOCR it also reads the text in every cell, so the picture becomes a table in HTML, Markdown,
-JSON, CSV or Excel.
+**LynxTSR turns a picture of a table into a real table: its rows, its columns, its merged cells and the text in every cell.** An
+11.88M-parameter table structure recognition model finds the cells in one pass, and LynxOCR, in the same package, reads the text.
+The result comes out as HTML, Markdown, JSON, CSV or Excel.
 
 ![The cells LynxTSR found and the text LynxOCR read, on three tables](https://raw.githubusercontent.com/torvexlabs/lynxtsr/main/examples/parsed.webp)
 
@@ -29,6 +29,7 @@ JSON, CSV or Excel.
 - **Holds up across benchmarks.** TEDS-S 94.05 on average over four public benchmarks and 90.39 on its worst; at their worst,
   the seven other open models we ran score 76.49 to 85.01.
 - **Small and fast.** 11.88M parameters; 21.7 ms per table on a laptop GPU and 111 ms on its CPU, the fastest of the eight models.
+  The FP16 build, the default on a GPU, takes 15.0 ms, or about 12 ms each in batches of 8.
 - **Runs on your machine.** No server and nothing uploaded: a laptop's CPU or GPU, or a browser tab.
 - **Trained on one laptop.** About 27 hours on an 8 GB RTX 3070 Ti, then exported and timed on the same machine.
 - **Whole tables with LynxOCR.** 91.71 TEDS and 95.19 TEDS-S on OmniDocBench's 665 tables, 44 ms per table on a laptop GPU.
@@ -90,6 +91,12 @@ words = [("Total", (12, 340, 58, 356)), ("1,204", (310, 340, 352, 356))]
 table.to_html(table.assign(words))
 ```
 
+## Does LynxTSR read the text too?
+
+Yes. `pip install "lynxtsr[cpu]"` includes LynxOCR, and `WholeTableReader` returns the finished table. Together they score 91.71 TEDS
+on OmniDocBench's 665 tables, at 44 ms per table on a laptop GPU ([all the numbers](#whole-tables-lynxtsr--lynxocr)). If you already
+have an OCR, or a PDF that carries its words, use [the structure alone](#the-structure-alone).
+
 ## The structure
 
 TEDS-S (structure only, merged cells counted) of eight open models on four public benchmarks, one scorer for all:
@@ -123,6 +130,10 @@ Speed on one laptop (RTX 3070 Ti Laptop, 8 GB; Ryzen 9 6900HS), median time per 
 
 † Measured on fewer tables or at a smaller batch, as the paper's protocol sets out. On a Xiaomi Redmi 13C 5G, a budget phone,
 LynxTSR reads a table in 1.1 s.
+
+The table times the FP32 files. The FP16 build, which the package picks by itself on a GPU, scores the same (mean 94.05 against
+94.04) and is faster: 15.0 ms per table at batch 1 and 82.1 tables a second in batches of 8, against 21.6 ms and 63.8 for FP32 in
+the same sitting. At batch 1 it needs 290 MB of GPU memory, against 468 MB.
 
 LynxTSR reads a table in one pass: a splitter predicts every row and column line at once, and a merger joins the cells that span.
 Nothing is generated token by token, so its time grows little with the size of the table.
