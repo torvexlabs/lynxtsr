@@ -26,9 +26,9 @@ The result comes out as HTML, Markdown, JSON, CSV or Excel.
 <sub>What `lynxtsr` read, drawn over a journal table (CC BY), a phone photo and an Urdu page (MUSTARD, MIT):
 [sources](https://github.com/torvexlabs/lynxtsr/blob/main/examples/NOTICE.md).</sub>
 
-- **Used in other projects.** [MinerU](https://github.com/opendatalab/MinerU) (since 4.5),
+- **Used in other projects.** [docTR](https://github.com/mindee/doctr) (Mindee),
   [RapidDoc](https://github.com/RapidAI/RapidDoc) (its default table model),
-  [camelot](https://github.com/camelot-dev/camelot) (since 2.3) and [docTR](https://github.com/mindee/doctr) (Mindee).
+  [camelot](https://github.com/camelot-dev/camelot) (since 2.3) and [MinerU](https://github.com/opendatalab/MinerU) (since 4.5).
 - **Holds up across benchmarks.** TEDS-S 94.05 on average over four public benchmarks and 90.39 on its worst; at their worst,
   the seven other open models we ran score 76.49 to 85.01.
 - **Small and fast.** 11.88M parameters; 21.7 ms per table on a laptop GPU and 111 ms on its CPU, the fastest of the eight models.
